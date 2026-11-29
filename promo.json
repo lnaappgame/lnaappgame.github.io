@@ -2,7 +2,7 @@
  {"id":"jardin","name":{"fr":"Mon Jardin Secret","en":"My Secret Garden"},
   "pitch":{"fr":"Fais renaître le jardin d'un vieux manoir","en":"Bring an old manor's garden back to life"},
   "icon":"https://lnaappgame.github.io/promo/jardin.png",
-  "android":"com.lnaapp.secretgarden","ios":"6834737437","weight":5,"live":{"android":false,"ios":false}},
+  "android":"com.lnaapp.secretgarden","ios":"6834737437","weight":5,"live":{"android":false,"ios":true}},
  {"id":"clos","name":{"fr":"Le Clos des Pierres Dorées","en":"The Golden Stone Estate"},
   "pitch":{"fr":"Fusionne, rénove un domaine de Provence et mène l'enquête","en":"Merge, restore a Provençal estate and solve its mysteries"},
   "icon":"https://lnaappgame.github.io/promo/clos.png",
@@ -18,5 +18,5 @@
  {"id":"faisceau","name":{"fr":"Faisceau","en":"Guide the Light"},
   "pitch":{"fr":"Oriente les miroirs et allume chaque cristal","en":"Turn the mirrors and light every crystal"},
   "icon":"https://lnaappgame.github.io/promo/faisceau.png",
-  "android":"com.lnaapp.faisceaux","ios":"6833611772","weight":1,"live":{"android":false,"ios":false}}
+  "android":"com.lnaapp.faisceaux","ios":"6833611772","weight":1,"live":{"android":true,"ios":true}}
 ]}
