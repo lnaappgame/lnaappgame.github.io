@@ -4911,7 +4911,7 @@ function openEnd() {
 // le premier lancement : on pose le décor en trois phrases, le reste s’apprend en jouant
 /* ---- Le test public (porte 1 de la redteam du 1er décembre 2026) : relevés dans le stockage local, deux boutons de courriel, aucun serveur ni compte.
    Mesures du brief : retour le lendemain et à J3 (jours distincts joués), heure III atteinte (heure maximale), intention d'être prévenu (le courriel). ---- */
-const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.32';
+const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.33';
 function ptLire() { try { return JSON.parse(localStorage.getItem(PT_KEY) || 'null') || { first: null, days: [], maxHour: 0, time: 0 }; } catch (e) { return { first: null, days: [], maxHour: 0, time: 0 }; } }
 function ptNoter() {
   if (!TESTPUB) return;
