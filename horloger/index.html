@@ -584,6 +584,7 @@ dialog.wide .cap { max-height: 78vh; cursor: default; }
     <aside class="news" id="news" hidden aria-labelledby="newsTtl">
       <h2 id="newsTtl">Nouveau depuis ton dernier passage</h2>
       <ul>
+        <li><b>Les ponts (v4.34, porte 4)</b> : dès l’heure IV, dans « Roues et pierres », une <b>grande roue</b> de 48 dents se pose sur un axe (une roue qui tourne) ; l’axe et ses six voisines, sous le pont, produisent <b>×2</b> ; ses <b>pignons</b>, sur les pivots à roue à deux pas en ligne, tournent <b>×3</b> et entraînent la roue du dessous. Deux ponts en cascade : ×9 ; trois : ×27. Une sortie encore reliée à l’entrée contredit le rouage (bloqué, en rouge) : il faut l’isoler. Une grande roue à l’heure IV, une de plus toutes les deux heures. Conception et chiffres d’arrivée : <code>etude/COUCHE-2-PONTS.md</code>.</li>
         <li>Le <b>livre de l’atelier</b> (médaille en haut, touche L) : 43 succès avec leur <b>icône</b> (médaille dorée, un symbole par famille), chacun futur succès Steam, et le registre de la partie (meilleure production, pendules, commandes, temps à l’établi…). Aucun bonus : l’équilibre ne bouge pas.</li>
         <li>Des <b>étincelles d’or</b> sur la platine aux heures, aux étapes de calibre et aux réparations trois étoiles.</li>
         <li><b>Ctrl+Z</b> annule le dernier déplacement (jamais un achat). Le livre garde aussi les <b>50 derniers événements</b>. Au-delà de la 40e pendule, trois sur quatre ont une règle, <b>miroir</b>, <b>chaîne</b> ou <b>équilibre</b> : les réparations ne se ressemblent plus. Les améliorations à paliers (huilage, taille fine) s’achètent aussi <b>par dix</b>.</li>
@@ -876,7 +877,8 @@ const K = {
   // calées au simulateur « journées PC » (1 h active, 7 h en fond, le reste fermé) : heures I-III dans la 1re heure,
   // IV vers 3 h, V au jour 2, VIII au jour 7, XII au jour 20 (jour 28 pour un joueur moins assidu)
   // revérifié sur 3 profils (mixte, surtout en fond, très actif) : jamais plus de ~3 h de jeu ouvert sans rien à faire
-  cibles: [1.1e4, 1.2e6, 2.1e7, 1.2e9, 3.8e14, 1.4e17, 9e20, 1e22, 3.1e24, 3.7e25, 5.8e27, 8.5e28],
+  // 1er/12 (v4.34) : V à XII recalées avec les ponts (le robot pose des grandes roues dès IV), mêmes jours d’arrivée qu’avant pour le profil mixte
+  cibles: [1.1e4, 1.2e6, 2.1e7, 1.2e9, 1.1e15, 3.1e17, 1e21, 1.1e22, 4.8e24, 3.4e25, 7.5e27, 1.2e29],
 };
 const START_TICS = 15;
 
@@ -884,7 +886,7 @@ const HEURES = [
   { n: 'I',    titre: L('Le rouage'),          gain: L('Les roues de cuivre') },
   { n: 'II',   titre: L('Les pierres'),        gain: L('Les rubis, qui se posent entre les roues') },
   { n: 'III',  titre: L('L’échappement'),      gain: L('L’échappement, qui remonte le ressort tout seul'), comp: 'echappement' },
-  { n: 'IV',   titre: L('La platine'),         gain: L('Une platine plus grande, et la révision'), ring: 3 },
+  { n: 'IV',   titre: L('Les ponts'),           gain: L('Les ponts et la grande roue, qui triple ce qu’elle entraîne ; une platine plus grande, et la révision'), ring: 3 },
   { n: 'V',    titre: L('L’acier'),            gain: L('Les roues d’acier') },
   { n: 'VI',   titre: L('La lune'),            gain: L('La lune et ses pleines lunes'), comp: 'lune' },
   { n: 'VII',  titre: L('Le carillon'),        gain: L('Le carillon, à sonner au bon moment'), comp: 'carillon' },
@@ -967,6 +969,35 @@ const rodLvl = sec => Math.min(12, Math.floor(Math.log2(1 + (sec || 0) / K.rodBa
 const rodMult = sec => 1 + K.rodStep * rodLvl(sec);
 const rodNext = sec => K.rodBase * (Math.pow(2, rodLvl(sec) + 1) - 1);
 
+/* --- Les ponts : la deuxième couche de jeu (1er décembre 2026, porte 4 de la redteam ; conception dans ../etude/COUCHE-2-PONTS.md) ---
+   Au-dessus de la platine, un étage. La grande roue (48 dents, trois fois le rayon d’une roue) se pose sur un axe (un pivot qui porte
+   une roue, une complication ou le barillet) et tourne avec lui. Un pignon (16 dents) posé sur un axe à deux pas en ligne s’y engrène :
+   il tourne trois fois plus vite, en sens contraire, et transmet cette vitesse à la roue du dessous, qui l’envoie à ses voisines.
+   Une roue produit en proportion de sa vitesse. Le pont lui-même se visse sur les trois trous à rubis situés à deux pas en ligne de l’axe.
+   Les clés d’analyse de l’étage du pont sont préfixées : '^q,r'. */
+const PONT_HEURE = 4;                                   // l’heure qui ouvre les ponts (avec la platine de couronne 3, qui leur donne la place)
+const PONT_RATIO = 3;                                   // 48 dents contre 16
+const PONT_PIECES = { G: { nom: L('Grande roue'), r: 1.5, n: 48 }, p: { nom: L('Pignon'), r: 0.5, n: 16 } };
+const isPont = it => !!it && (it.k === 'G' || it.k === 'p');
+const HAUT = k => '^' + k, BAS = k => k.charAt(0) === '^' ? k.slice(1) : k, enHaut = k => k.charAt(0) === '^';
+const pontOpen = S => S.hours >= PONT_HEURE;
+// grandes roues autorisées : une à l’heure IV, une de plus toutes les deux heures (cinq à XII) ; cinq dans les calibres
+const grandesMax = S => !pontOpen(S) ? 0 : S.cal ? 5 : Math.min(5, 1 + Math.floor((S.hours - PONT_HEURE) / 2));
+const grandesN = S => { let n = 0; for (const k in S.pont) if (S.pont[k].k === 'G') n++; return n + ((S.tiroir && S.tiroir.G) || []).length; };
+// prix : sur la roue de base du métal le plus récent ; ×4 (grande roue) ou ×1,5 (pignon) à chaque achat de la partie ; revente au prix payé
+const pontBase = S => { let c = 10; METALS.forEach((m, i) => { if (metalOpen(S, i)) c = Math.max(c, m.c0); }); return c; };
+const pontCost = (S, kind) => kind === 'G' ? pontBase(S) * 30 * Math.pow(4, S.ownedPont.G) : pontBase(S) * 3 * Math.pow(1.5, S.ownedPont.p);
+// autour d’un axe, les six pivots à deux pas en ligne : trois trous (les pieds du pont) et trois pivots à roue (les sorties)
+const LIGNE2 = [[2, 0], [2, -2], [0, -2], [-2, 0], [-2, 2], [0, 2]];
+const pontFeetOf = k => { const [q, r] = pk(k); return LIGNE2.map(([dq, dr]) => key(q + dq, r + dr)).filter(n => SUB(...pk(n)) === 2); };
+const pontOutsOf = k => { const [q, r] = pk(k); return LIGNE2.map(([dq, dr]) => key(q + dq, r + dr)).filter(n => SUB(...pk(n)) !== 2); };
+const pontMid = (a, b) => { const [q1, r1] = pk(a), [q2, r2] = pk(b); return key((q1 + q2) / 2, (r1 + r2) / 2); };   // la roue entre un axe et sa sortie
+// les pièces du pont se touchent (engrènement) ou se gênent (collision) selon la distance entre pivots, en pas de grille
+const EUCL = (dq, dr) => Math.hypot(dq + dr / 2, (SQ3 / 2) * dr);
+const PONT_VOISINS = (() => { const o = []; for (const [q, r] of cellsWithin(4)) if (q || r) o.push([q, r, EUCL(q, r)]); return o; })();
+const pontContact = (a, b, d) => { const s = PONT_PIECES[a].r + PONT_PIECES[b].r; return Math.abs(d - s) < 0.01 ? 'engrene' : d < s - 0.01 ? 'collision' : ''; };
+const visE = e => Math.min(Math.pow(PONT_RATIO, e || 0), 9);   // la vitesse dessinée : au-delà de ×9, c’est le flou qui dit la vitesse
+
 /* --- Les calibres : l’après-Grande Horloge (des mois de jeu) ---
    Chaque calibre est une nouvelle platine avec sa règle. On le monte en 10 étapes ; chaque étape donne un poinçon
    (+30 % de production pour toujours) et ajoute une pièce à la montre du calibre. Le calibre achevé rejoint la vitrine,
@@ -1033,14 +1064,15 @@ const CAL_LAST = 9;
 // étapes des calibres : tics produits sur le calibre (calées au simulateur « journées PC », voir NOTES-MAQUETTE.md)
 const CAL_CIBLES = {
   // v4.1 (28/11) : calibres 03 (5 jours) et 08 (6 jours) raccourcis ; recalé avec les pendules qui continuent (180)
-  2: [1.2e30, 6.3e30, 2.1e31, 5.7e31, 1.3e32, 2.7e32, 6.2e32, 1.1e33, 2.6e33, 4.2e33],
-  3: [5.5e32, 2e33, 4.5e33, 9.8e33, 1.9e34, 3.3e34, 6.5e34, 1.1e35, 2.2e35, 3.3e35],
-  4: [5.7e37, 1.9e38, 1.5e39, 3.8e39, 1e40, 2.4e40, 4.6e40, 1.2e41, 2.3e41, 4.1e41],
-  5: [1.8e41, 6.3e41, 1.9e42, 4.4e42, 8.7e42, 1.7e43, 3.8e43, 6.9e43, 1.2e44, 2.1e44],
-  6: [1.9e45, 8e45, 2.9e46, 1e47, 2.3e47, 4.4e47, 1.3e48, 2.6e48, 4.9e48, 9e48],
-  7: [3.5e48, 1.3e49, 3.4e49, 7.4e49, 1.8e50, 3.5e50, 6.4e50, 1.2e51, 2.1e51, 3.9e51],
-  8: [2.2e52, 7e52, 2.8e53, 5.9e53, 1.4e54, 3e54, 5.4e54, 8.8e54, 1.3e55, 1.9e55],
-  9: [1.3e59, 1.2e60, 7.2e60, 2.7e61, 8.2e61, 2.1e62, 4.9e62, 1.1e63, 2.4e63, 3.9e63],
+  // 1er/12 (v4.34) : recalées avec les ponts (cinq grandes roues dans les calibres), mêmes durées qu’avant : 5, 5, 6, 8, 7, 8, 6 et 8 jours
+  2: [3.2e30, 1.5e31, 3.8e31, 8.6e31, 1.9e32, 3.7e32, 8.1e32, 1.4e33, 3.3e33, 5.2e33],
+  3: [6.9e32, 2.6e33, 5.7e33, 1.2e34, 2.3e34, 3.6e34, 8.1e34, 1.4e35, 2.9e35, 4.5e35],
+  4: [8.5e37, 3e38, 3.6e39, 7.7e39, 1.8e40, 4.1e40, 7.7e40, 1.8e41, 3.4e41, 5.8e41],
+  5: [3e41, 1.2e42, 3e42, 7e42, 1.7e43, 3.5e43, 6.9e43, 1.3e44, 2.4e44, 4.4e44],
+  6: [4.3e45, 1.7e46, 7e46, 2e47, 4.7e47, 9.2e47, 2.7e48, 5.4e48, 1e49, 1.9e49],
+  7: [7.7e48, 2.9e49, 7.7e49, 1.8e50, 4.4e50, 8.5e50, 1.6e51, 2.9e51, 5.1e51, 9.3e51],
+  8: [2.7e52, 6.2e52, 3.3e53, 7.1e53, 2e54, 3.4e54, 5.2e54, 9.1e54, 1.5e55, 2.3e55],
+  9: [2.4e59, 2.4e60, 8e60, 2e61, 6.5e61, 1.6e62, 3.6e62, 7.6e62, 1.5e63, 3.2e63],
 };
 const calOf = S => S.cal ? CALS[S.cal.n] : null;
 const nn = n => String(n).padStart(2, '0');
@@ -1084,8 +1116,8 @@ function newState() {
     v: 1, tics: START_TICS, runTotal: 0, lifeTotal: 0, springs: 0, revisions: 0,
     hours: 0, ring: 2, tension: 0,
     owned: METALS.map(() => 0), rubisOwned: 0,
-    tiroir: { g: METALS.map(() => 0), rubis: 0 },
-    board: {}, comps: [], up: freshUp(),
+    tiroir: { g: METALS.map(() => 0), rubis: 0, G: [], p: [] },
+    board: {}, pont: {}, ownedPont: { G: 0, p: 0 }, planPont: null, comps: [], up: freshUp(),
     t: { moon: 0, car: 0, jaq: 0 }, carReady: false,
     plan: null, seen: { rows: { g0: true, 'up:huile': true } }, ended: false,
     rodage: {}, rep: 0, cmdDone: {}, cmdData: {}, repStars: {}, grav: [],
@@ -1110,33 +1142,52 @@ function markCycle(set, parent, u, v) {
   for (const y of pu) { set.add(y); if (y === x) break; }
   for (const y of pv) set.add(y);
 }
-function bfs(B, root, color, parent, phase, cycle, rootPhase) {
-  color[root] = 0; parent[root] = null; phase[root] = rootPhase;
-  const order = [root]; let jam = false;
+// Parcours du rouage depuis une racine (le barillet, un barillet vissé, ou une pièce isolée) : sens de rotation (color 0 = horaire),
+// vitesse (ex : la pièce tourne 3^ex fois plus vite que le barillet, par les ponts) et phase des dents. Sur la platine, deux voisines
+// tournent en sens contraire à la même vitesse ; une pièce du pont tourne avec son axe ; une grande roue entraîne ses pignons trois fois
+// plus vite. Une pièce qui recevrait deux sens ou deux vitesses bloque tout (jam ; ratio quand ce sont les vitesses qui se contredisent).
+function bfs(B, P, root, color, parent, phase, cycle, ex, rootPhase) {
+  color[root] = 0; parent[root] = null; phase[root] = rootPhase; ex[root] = 0;
+  const order = [root]; let jam = false, ratio = false;
+  const visit = (u, v, col, e, ph) => {
+    if (!(v in color)) { color[v] = col; ex[v] = e; parent[v] = u; phase[v] = ph; order.push(v); }
+    else if ((color[v] !== col || ex[v] !== e) && !jam) { jam = true; ratio = ex[v] !== e; if (cycle) markCycle(cycle, parent, u, v); }
+  };
   for (let i = 0; i < order.length; i++) {
-    const u = order[i]; const [q, r] = pk(u);
-    for (let d = 0; d < 6; d++) {
-      const v = key(q + DIRS[d][0], r + DIRS[d][1]);
-      if (!meshes(B, v)) continue;
-      if (!(v in color)) {
-        color[v] = 1 - color[u]; parent[v] = u;
-        phase[v] = 2 * DIR_TH[d] + Math.PI - Math.PI / N_TEETH - phase[u];
-        order.push(v);
-      } else if (color[v] === color[u] && !jam) { jam = true; if (cycle) markCycle(cycle, parent, u, v); }
+    const u = order[i], k = BAS(u), [q, r] = pk(k);
+    if (!enHaut(u)) {
+      for (let d = 0; d < 6; d++) {
+        const v = key(q + DIRS[d][0], r + DIRS[d][1]);
+        if (!meshes(B, v)) continue;
+        visit(u, v, 1 - color[u], ex[u], 2 * DIR_TH[d] + Math.PI - Math.PI / N_TEETH - phase[u]);
+      }
+      if (P[k]) visit(u, HAUT(k), color[u], ex[u], phase[u]);   // la pièce du pont posée sur cet axe tourne avec lui
+    } else {
+      const pu = P[k]; if (!pu) continue;
+      if (meshes(B, k)) visit(u, k, color[u], ex[u], phase[u]);   // l’axe, en dessous
+      for (const [dq, dr, dist] of PONT_VOISINS) {
+        const vk = key(q + dq, r + dr), pv = P[vk];
+        if (!pv || pontContact(pu.k, pv.k, dist) !== 'engrene') continue;
+        const nu = PONT_PIECES[pu.k].n, nv = PONT_PIECES[pv.k].n, th = Math.atan2((SQ3 / 2) * dr, dq + dr / 2), su = TAU / nu;
+        let du = (phase[u] - th) % su; if (du > su / 2) du -= su; if (du < -su / 2) du += su;   // la dent de u la plus proche de la direction de v ; le creux de v lui fait face (arcs égaux)
+        visit(u, HAUT(vk), 1 - color[u], ex[u] + (nu > nv ? 1 : nu < nv ? -1 : 0), th + Math.PI - du * nu / nv - Math.PI / nv);
+      }
     }
   }
-  return { order, jam };
+  return { order, jam, ratio };
 }
 function analyze(S) {
-  const B = S.board, C = S.cal ? CALS[S.cal.n] : null;
-  const an = { jam: false, cycle: new Set(), info: {}, base: 0, metals: 0, moon: false, moonWrong: false,
-    car: false, echap: false, planet: false, turning: 0, idle: 0, gears: 0, color: {}, phase: {},
-    comps: 0, twin: 0, cadrans: 0, quantOk: 0, quantWrong: 0, lum: 0, chain: 0, pairs: 0 };
+  const B = S.board, P = S.pont || {}, C = S.cal ? CALS[S.cal.n] : null;
+  const an = { jam: false, ratio: false, cycle: new Set(), info: {}, base: 0, metals: 0, moon: false, moonWrong: false,
+    car: false, echap: false, planet: false, turning: 0, idle: 0, gears: 0, color: {}, phase: {}, ex: {},
+    comps: 0, twin: 0, cadrans: 0, quantOk: 0, quantWrong: 0, lum: 0, chain: 0, pairs: 0, maxE: 0, ponts: 0, pignons: 0, feet: new Set() };
   const parent = {};
   const bars = barsOf(S); BARS = bars.length ? new Set(bars) : null;
   an.bars = bars; an.b2 = bars[0] || null;
-  const main = bfs(B, '0,0', an.color, parent, an.phase, an.cycle, 0);
-  an.jam = main.jam;
+  an.couvert = new Set();   // sous un pont (l’axe et ses six voisines), les pivots sont tenus des deux côtés : ces roues produisent le double
+  for (const k in P) { if (P[k].k === 'G') { an.ponts++; for (const f of pontFeetOf(k)) an.feet.add(f); an.couvert.add(k); const [q, r] = pk(k); for (const [dq, dr] of DIRS) an.couvert.add(key(q + dq, r + dr)); } else an.pignons++; }
+  const main = bfs(B, P, '0,0', an.color, parent, an.phase, an.cycle, an.ex, 0);
+  an.jam = main.jam; an.ratio = main.ratio;
   const mainSet = new Set(main.order), conn = new Set(main.order);
   for (const b of bars) {
     if (b in an.color) {
@@ -1145,8 +1196,8 @@ function analyze(S) {
       else if (mainSet.has(b)) an.twin++;
     } else {
       const p2 = {};
-      const second = bfs(B, b, an.color, p2, an.phase, an.cycle, 0);
-      if (second.jam) an.jam = true;
+      const second = bfs(B, P, b, an.color, p2, an.phase, an.cycle, an.ex, 0);
+      if (second.jam) an.jam = true; if (second.ratio) an.ratio = true;
       for (const k of second.order) { conn.add(k); if (!(k in parent)) parent[k] = p2[k]; }
       main.order.push(...second.order);
     }
@@ -1154,14 +1205,16 @@ function analyze(S) {
   if (an.jam) an.twin = 0;
   BARS = null;
   // les autres groupes de roues (non entraînés) : phases cohérentes pour le dessin
-  for (const k in B) if (meshes(B, k) && !(k in an.color)) bfs(B, k, an.color, parent, an.phase, null, hash(k) * TAU);
+  for (const k in B) if (meshes(B, k) && !(k in an.color)) bfs(B, P, k, an.color, parent, an.phase, null, an.ex, hash(k) * TAU);
+  for (const k in P) if (!(HAUT(k) in an.color)) bfs(B, P, HAUT(k), an.color, parent, an.phase, null, an.ex, hash(k) * TAU);
   for (const k in B) {
     const p = B[k];
     if (p.k === 'r') { an.info[k] = { kind: 'r', adj: 0 }; continue; }
     const on = conn.has(k), turn = on && !an.jam;
-    an.info[k] = { kind: p.k, on, turn, dir: on ? (an.color[k] === 0 ? 1 : -1) : 0, val: 0, rub: 0, tb: false };
+    an.info[k] = { kind: p.k, on, turn, dir: on ? (an.color[k] === 0 ? 1 : -1) : 0, e: an.ex[k] || 0, val: 0, rub: 0, tb: false };
     if (p.k === 'g') { an.gears++; if (!turn) an.idle++; }
   }
+  for (const k in P) { const hk = HAUT(k), on = conn.has(hk); an.info[hk] = { kind: P[k].k, on, turn: on && !an.jam, dir: on ? (an.color[hk] === 0 ? 1 : -1) : 0, e: an.ex[hk] || 0 }; }
   if (!an.jam) {
     for (const k of main.order) {
       const p = B[k]; if (!p || p.k !== 'c') continue;
@@ -1197,8 +1250,10 @@ function analyze(S) {
         if (C.miroir) { const mk = key(-q, -r), o = B[mk]; if (o && o.k === 'g' && o.m === p.m && conn.has(mk)) { cf *= C.miroir; an.pairs++; twin = true; } }
       }
       const rod = S.rodage ? rodMult(S.rodage[k]) : 1, grav = S.grav && S.grav.includes(k) ? 2 : 1;
-      const val = METALS[p.m].v * Math.pow(K.tailleMul, S.up['taille' + p.m] || 0) * (1 + rubisBonus(S) * rub) * (tb ? 2 : 1) * rod * grav * cf;
-      Object.assign(an.info[k], { val, rub, tb, rod, grav, aj, deg, cf, twin });
+      const e = an.ex[k] || 0, vit = Math.pow(PONT_RATIO, e), sp = an.couvert.has(k) ? 2 : 1;   // les ponts : la vitesse (une roue produit en proportion) et le double sous le pont
+      if (e > an.maxE) an.maxE = e;
+      const val = METALS[p.m].v * Math.pow(K.tailleMul, S.up['taille' + p.m] || 0) * (1 + rubisBonus(S) * rub) * (tb ? 2 : 1) * rod * grav * cf * vit * sp;
+      Object.assign(an.info[k], { val, rub, tb, rod, grav, aj, deg, cf, twin, e, vit, sp });
       an.base += val; an.turning++; metals.add(p.m);
     }
     an.metals = metals.size;
@@ -1262,8 +1317,8 @@ function startCalibre(S, n) {
   const C = calCells(CALS[n]);
   S.cal = { n, total: 0, etape: 0, since: S.stats.time };
   S.ring = C.ring; S.plan = null; S.rodage = {}; S.grav = []; S.cmdData = S.cmdData || {};
-  S.tics = START_TICS; S.runTotal = 0; S.owned = METALS.map(() => 0); S.rubisOwned = 0; S.tiroir = { g: METALS.map(() => 0), rubis: 0 };
-  S.board = {}; S.up = freshUp(); S.tension = 0; S.carReady = false; S.t.car = 0; S.t.jaq = 0;
+  S.tics = START_TICS; S.runTotal = 0; S.owned = METALS.map(() => 0); S.rubisOwned = 0; S.tiroir = { g: METALS.map(() => 0), rubis: 0, G: [], p: [] };
+  S.board = {}; S.pont = {}; S.ownedPont = { G: 0, p: 0 }; S.planPont = null; S.up = freshUp(); S.tension = 0; S.carReady = false; S.t.car = 0; S.t.jaq = 0;
   placeFixed(S); dirty(S);
 }
 // avancée dans l’heure en échelle logarithmique : régulière dans le temps (sert à espacer les commandes)
@@ -1343,6 +1398,7 @@ const itemOf = p => p.k === 'g' ? { k: 'g', m: p.m } : p.k === 'r' ? { k: 'r' } 
 const compOnBoard = (S, id) => { for (const k in S.board) { const p = S.board[k]; if (p.k === 'c' && p.id === id) return k; } return null; };
 function tiroirCount(S, it) {
   if (!it) return 0;
+  if (isPont(it)) return (S.tiroir[it.k] || []).length;
   if (it.k === 'g') return S.tiroir.g[it.m];
   if (it.k === 'r') return S.tiroir.rubis;
   return S.comps.includes(it.id) && !compOnBoard(S, it.id) ? 1 : 0;
@@ -1350,18 +1406,112 @@ function tiroirCount(S, it) {
 function putInTiroir(S, p) { if (p.k === 'g') S.tiroir.g[p.m]++; else if (p.k === 'r') S.tiroir.rubis++; }
 const inPlate = (S, k) => { if (S.cal) return calAll(CALS[S.cal.n]).has(k); const [q, r] = pk(k); return hexDist(q, r) <= S.ring; };
 const b2On = S => !S.cal && S.ring >= 3 && S.rep != null && hasTool(S, 'barillet2');
-const placeable = (S, k) => S.cal ? calPlace(CALS[S.cal.n]).has(k) : k !== '0,0' && !SCREWS.has(k) && inPlate(S, k) && !(k === B2KEY && b2On(S));
+// un pied de pont condamne son pivot (le pont est vissé dessus)
+const footAt = (S, k) => { const P = S.pont; if (!P) return false; for (const a in P) if (P[a].k === 'G' && pontFeetOf(a).includes(k)) return true; return false; };
+const placeable = (S, k) => (S.cal ? calPlace(CALS[S.cal.n]).has(k) : k !== '0,0' && !SCREWS.has(k) && inPlate(S, k) && !(k === B2KEY && b2On(S))) && !footAt(S, k);
 // extra-plat : un nombre de roues limité (on peut toujours remplacer une roue par une autre)
 const capBlocks = (S, k, it) => { const cap = capOf(S); return !!cap && it.k === 'g' && !(S.board[k] && S.board[k].k === 'g') && gearsOnBoard(S) >= cap; };
 function place(S, k, it) {
+  if (isPont(it)) return placePont(S, k, it.k);
   if (!placeable(S, k) || tiroirCount(S, it) <= 0 || capBlocks(S, k, it)) return false;
   const old = S.board[k];
   if (old) { if (old.fx || sameItem(itemOf(old), it)) return false; putInTiroir(S, old); }
   if (it.k === 'g') S.tiroir.g[it.m]--; else if (it.k === 'r') S.tiroir.rubis--;
   S.board[k] = it.k === 'g' ? { k: 'g', m: it.m } : it.k === 'r' ? { k: 'r' } : { k: 'c', id: it.id };
+  if (it.k === 'r' && S.pont && S.pont[k]) liftPont(S, k);   // plus d’axe sous la pièce du pont : elle retourne dans la réserve
   dirty(S); return true;
 }
-function lift(S, k) { const p = S.board[k]; if (!p || p.fx) return null; delete S.board[k]; putInTiroir(S, p); dirty(S); return itemOf(p); }
+function lift(S, k) { const p = S.board[k]; if (!p || p.fx) return null; delete S.board[k]; putInTiroir(S, p); if (S.pont && S.pont[k]) liftPont(S, k); dirty(S); return itemOf(p); }
+
+/* --- les pièces du pont : pose, retrait, achat (voir les constantes des ponts, § 2) --- */
+const axisAt = (S, k) => k === '0,0' || barsOf(S).includes(k) || !!(S.board[k] && (S.board[k].k === 'g' || (S.board[k].k === 'c' && !S.board[k].fx)));
+// null si la pièce peut se poser en k ; sinon la raison : ferme (les ponts ne sont pas ouverts), axe (rien dessous), pieds (les vis n’ont pas leurs trous), place (une autre pièce du pont gêne), meme (déjà là)
+function pontBlock(S, k, kind) {
+  if (!pontOpen(S)) return 'ferme';
+  if (!inPlate(S, k) || !axisAt(S, k)) return 'axe';
+  const P = S.pont || {}, old = P[k];
+  if (old && old.k === kind) return 'meme';
+  const [q, r] = pk(k);
+  if (kind === 'G') {
+    if (!S.cal && hexDist(q, r) > S.ring - 1) return 'place';
+    for (const f of pontFeetOf(k)) {
+      if (S.cal ? !calPlace(CALS[S.cal.n]).has(f) : (f === '0,0' || !inPlate(S, f) || barsOf(S).includes(f))) return 'pieds';
+      const p = S.board[f]; if (p && p.k !== 'r') return 'pieds';
+    }
+  }
+  for (const [dq, dr, dist] of PONT_VOISINS) { const v = P[key(q + dq, r + dr)]; if (v && pontContact(kind, v.k, dist) === 'collision') return 'place'; }
+  return null;
+}
+function placePont(S, k, kind) {
+  if (!(S.tiroir[kind] || []).length || pontBlock(S, k, kind)) return false;
+  const old = S.pont[k];
+  if (old) S.tiroir[old.k].push(old.paid || 0);
+  S.pont[k] = { k: kind, paid: S.tiroir[kind].pop() };
+  if (kind === 'G') for (const f of pontFeetOf(k)) { const p = S.board[f]; if (p && p.k === 'r') { delete S.board[f]; putInTiroir(S, p); } }   // les vis prennent la place des rubis
+  dirty(S); return true;
+}
+function liftPont(S, k) { const p = S.pont[k]; if (!p) return null; delete S.pont[k]; (S.tiroir[p.k] = S.tiroir[p.k] || []).push(p.paid || 0); dirty(S); return { k: p.k }; }
+function buyPont(S, kind) {
+  if (!pontOpen(S) || (kind === 'G' && grandesN(S) >= grandesMax(S))) return false;
+  const c = pontCost(S, kind); if (S.tics < c) return false;
+  S.tics -= c; S.ownedPont[kind]++; (S.tiroir[kind] = S.tiroir[kind] || []).push(c); return true;
+}
+function sellPont(S, kind) { const t = S.tiroir[kind] || []; if (!t.length) return 0; const paid = t.pop(); S.ownedPont[kind] = Math.max(0, S.ownedPont[kind] - 1); S.tics += paid; return paid; }
+// une pièce du pont posée en k s’engrènerait-elle avec une autre ?
+function pontEngaged(S, k, kind) { const [q, r] = pk(k); for (const [dq, dr, dist] of PONT_VOISINS) { const v = S.pont[key(q + dq, r + dr)]; if (v && pontContact(kind, v.k, dist) === 'engrene') return true; } return false; }
+// Les poses de pont qui rapportent, pour l’affichage (« → +X / s au meilleur axe ») et pour le robot du simulateur.
+// Grande roue : un axe (une roue qui tourne, ou le barillet) et une sortie (un pivot à roue à deux pas en ligne) ; la roue entre les deux,
+// qui relierait les deux vitesses, est enlevée ; s’il manque la roue de sortie, on la compte au meilleur métal ouvert.
+// Pignon : une sortie libre d’une grande roue posée. Chaque option donne son gain net, son coût et la façon de l’acheter.
+function pontOptions(S, kind, limit = 6) {
+  const an0 = getAn(S), P0 = an0.jam ? 0 : an0.base * globalMult(S, an0, false), out = [];
+  if (!pontOpen(S) || (kind === 'G' && grandesN(S) >= grandesMax(S))) return out;
+  const snap = () => JSON.stringify({ b: S.board, p: S.pont, t: S.tiroir });
+  const back = s => { const o = JSON.parse(s); S.board = o.b; S.pont = o.p; S.tiroir = o.t; dirty(S); };
+  let mBest = -1; METALS.forEach((m, i) => { if (metalOpen(S, i)) mBest = i; });
+  // Un essai : la grande roue sur ax (si demandé), puis, si une sortie o est donnée, un îlot rapide autour d’elle (o et ses voisines à roue, sauf
+  // la roue intermédiaire), coupé du reste par une douve : les roues qui bordent l’îlot sans en être sont revendues, les pivots vides de l’îlot
+  // reçoivent une roue du meilleur métal. C’est ce qu’un joueur fait à la main : isoler le train rapide du train lent.
+  const essai = (ax, o, gAxis) => {
+    const s = snap(); let cost = 0; const ajouts = [], retraits = [];
+    const feetNew = ax ? pontFeetOf(ax) : [];
+    if (ax) { S.pont[ax] = { k: 'G', paid: 0 }; for (const f of feetNew) { const p = S.board[f]; if (p && p.k === 'r') delete S.board[f]; } cost += pontCost(S, 'G'); }
+    if (o) {
+      const mid = pontMid(gAxis, o), [oq, or] = pk(o);
+      const cellOk = c => c !== mid && c !== gAxis && !feetNew.includes(c) && SUB(...pk(c)) !== 2 && inPlate(S, c) && placeable(S, c) && (!S.board[c] || S.board[c].k === 'g') && !S.pont[c];
+      const I = [o, ...DIRS.map(([dq, dr]) => key(oq + dq, or + dr)).filter(cellOk)];
+      const M = new Set();
+      for (const c of I) { const [cq, cr] = pk(c); for (const [dq, dr] of DIRS) { const n = key(cq + dq, cr + dr); if (!I.includes(n) && n !== gAxis && S.board[n] && S.board[n].k === 'g') M.add(n); } }
+      for (const n of M) { cost -= gearRefund(S, S.board[n].m); retraits.push(n); delete S.board[n]; }
+      for (const c of I) if (!S.board[c]) { if (mBest < 0 || capBlocks(S, c, { k: 'g' })) { back(s); return null; } S.board[c] = { k: 'g', m: mBest }; ajouts.push(c); cost += gearCost(S, mBest) * Math.pow(K.costG, ajouts.length - 1); }
+      if (pontBlock(S, o, 'p')) { back(s); return null; }
+      S.pont[o] = { k: 'p', paid: 0 }; cost += pontCost(S, 'p');
+    }
+    dirty(S); const a = analyze(S); const d = (a.jam ? 0 : a.base * globalMult(S, a, false)) - P0; back(s);
+    if (!(d > 0)) return null;
+    return { ax, o, m: ajouts.length ? mBest : null, mid: retraits.length ? retraits.join(' ') : null, d, cost: Math.max(cost, 1), buy: S2 => {
+      if (ax && (!buyPont(S2, 'G') || !placePont(S2, ax, 'G'))) return false;
+      for (const n of retraits) if (S2.board[n] && S2.board[n].k === 'g') { const it = lift(S2, n); if (it) sellGear(S2, it.m); }
+      for (const c of ajouts) if (!S2.board[c] && (!buyGear(S2, mBest) || !place(S2, c, { k: 'g', m: mBest }))) return false;
+      return !o || (buyPont(S2, 'p') && placePont(S2, o, 'p'));
+    } };
+  };
+  const outsOf = g => pontOutsOf(g).filter(o => !S.pont[o] && placeable(S, o) && (!S.board[o] || S.board[o].k === 'g'));
+  if (kind === 'G') {
+    const axes = Object.keys(S.board).filter(k => S.board[k].k === 'g' && an0.info[k] && an0.info[k].turn && !S.pont[k]).sort((a, b) => an0.info[b].val - an0.info[a].val).slice(0, limit);
+    if (!S.pont['0,0']) axes.unshift('0,0');
+    for (const ax of axes) { if (pontBlock(S, ax, 'G')) continue; const seule = essai(ax, null, ax); if (seule) out.push(seule); for (const o of outsOf(ax)) { const r = essai(ax, o, ax); if (r) out.push(r); } }
+  } else {
+    for (const g in S.pont) { if (S.pont[g].k !== 'G') continue; for (const o of outsOf(g)) { const r = essai(null, o, g); if (r) out.push(r); } }
+  }
+  return out.sort((a, b) => b.d - a.d);
+}
+let pontOptSig = '', pontOptVal = [];
+function pontOptionsCached(S) {   // pour le robot : recalculé seulement quand la platine change
+  const sig = JSON.stringify(S.pont) + '|' + S.hours + '|' + grandesN(S) + '|' + (S.cal ? S.cal.n : 0) + '|' + S.revisions + '|' + Object.keys(S.board).map(k => k + S.board[k].k + (S.board[k].m || '')).join('');
+  if (sig !== pontOptSig) { pontOptSig = sig; pontOptVal = [...pontOptions(S, 'G', 4), ...pontOptions(S, 'p')].sort((a, b) => b.d - a.d).slice(0, 3); }
+  return pontOptVal;
+}
 
 const revOpen = S => S.hours >= 4;
 const revGain = S => Math.floor(Math.pow(S.runTotal / K.revK, K.revPow));
@@ -1370,13 +1520,19 @@ function revise(S) {
   const g = revGain(S); if (!revOpen(S) || g < 1) return 0;
   const plan = {}; for (const k in S.board) { const p = S.board[k]; if (p.k !== 'c') plan[k] = itemOf(p); }
   S.plan = plan; S.springs += g; S.revisions++;
-  S.tics = START_TICS; S.runTotal = 0; S.owned = METALS.map(() => 0); S.rubisOwned = 0; S.tiroir = { g: METALS.map(() => 0), rubis: 0 };
+  S.planPont = {}; for (const k in S.pont) S.planPont[k] = S.pont[k].k; S.pont = {}; S.ownedPont = { G: 0, p: 0 };   // le pont aussi repart de zéro, le plan le garde
+  S.tics = START_TICS; S.runTotal = 0; S.owned = METALS.map(() => 0); S.rubisOwned = 0; S.tiroir = { g: METALS.map(() => 0), rubis: 0, G: [], p: [] };
   for (const k in S.board) if (S.board[k].k !== 'c') delete S.board[k];
   S.up = freshUp(); S.tension = 0; S.carReady = false; S.t.car = 0; S.t.jaq = 0; dirty(S);
   return g;
 }
 // place une pièce achetée selon le dernier plan, sans jamais bloquer le mouvement
 function planSlot(S, it) {
+  if (isPont(it)) {   // les pièces du pont reprennent la place du dernier plan si l’axe y est et que rien ne bloque
+    const PP = S.planPont; if (!PP) return null;
+    for (const k in PP) { if (PP[k] !== it.k || S.pont[k] || pontBlock(S, k, it.k)) continue; S.pont[k] = { k: it.k, paid: 0 }; dirty(S); const jam = analyze(S).jam; delete S.pont[k]; dirty(S); if (!jam) return k; }
+    return null;
+  }
   if (!S.plan || it.k === 'c' || capBlocks(S, '', it)) return null;
   let best = null, bd = Infinity;
   for (const k in S.plan) {
@@ -1401,7 +1557,7 @@ function simulate(opts = {}) {
 function simulateCore(opts) {
   const o = Object.assign({ hoursMax: 10, dt: 2, active: 0.55, revRatio: 2, carDelay: 6, minEta: 180 }, opts);
   let S = newState();
-  if (o.startState) { S = JSON.parse(o.startState); S._an = null; }
+  if (o.startState) { S = JSON.parse(o.startState); S._an = null; if (!S.pont) { S.pont = {}; S.ownedPont = { G: 0, p: 0 }; S.planPont = null; S.tiroir.G = []; S.tiroir.p = []; } }
   const calUntil = o.calUntil || CAL_LAST;
   const slotCache = {};
   // pivots où le robot pose : roues sur le « nid d’abeille » (jamais de triangle), rubis dans les trous
@@ -1443,7 +1599,8 @@ function simulateCore(opts) {
     const P = Math.max(rate(S), 1e-9);
     const inCal = !!S.cal, capped = capBlocks(S, '', { k: 'g' });
     let best = null, minCost = Infinity;
-    const consider = (cost, dP, buy) => { if (!(dP > 0)) return; minCost = Math.min(minCost, cost); const score = cost / dP + Math.max(0, cost - S.tics) / P; if (!best || score < best.score) best = { score, cost, buy }; };
+    let bestNow = null;   // le meilleur achat payable tout de suite : si la meilleure option demande plus d’une heure d’économies, un joueur fait aussi ses petits achats
+    const consider = (cost, dP, buy) => { if (!(dP > 0)) return; minCost = Math.min(minCost, cost); const score = cost / dP + Math.max(0, cost - S.tics) / P; if (!best || score < best.score) best = { score, cost, buy }; if (cost <= S.tics && (!bestNow || score < bestNow.score)) bestNow = { score, cost, buy }; };
     for (let m = 0; m < METALS.length; m++) {
       if (!metalOpen(S, m)) continue;
       let slot = null, old = null, dP = 0, tries = 0;
@@ -1468,6 +1625,8 @@ function simulateCore(opts) {
       const slot = rs.find(k => !S.board[k] && placeable(S, k));
       if (slot) consider(rubisCost(S), evalDelta(() => { S.board[slot] = { k: 'r' }; }, () => { delete S.board[slot]; }), () => { if (!buyRubis(S)) return false; place(S, slot, { k: 'r' }); return true; });
     }
+    // les ponts : une grande roue avec son pignon (et la roue de sortie s’il en manque une), ou un pignon de plus sur une grande roue posée
+    if (pontOpen(S)) for (const opt of pontOptionsCached(S)) consider(opt.cost, opt.d, () => opt.buy(S));
     for (const u of UPGRADES) {
       const l = S.up[u.id] || 0; if (l >= u.max || !u.unlock(S)) continue;
       let dP;
@@ -1476,6 +1635,7 @@ function simulateCore(opts) {
       consider(u.cost(l), dP, () => buyUp(S, u));
     }
     minCostSeen = minCost;
+    if (best && S.tics < best.cost && (best.cost - S.tics) / P > 3600 && bestNow && bestNow.cost <= best.cost * 0.1) return bestNow;
     return best;
   };
   // journée type d’un joueur PC (mode « days ») : séance active, puis jeu laissé en fond, puis jeu fermé
@@ -1512,6 +1672,18 @@ function simulateCore(opts) {
   };
   const cmdOpenSim = c => c.cal ? calCmdOpen(S, c, calProgSim())
     : (S.hours > c.at[0] || (S.hours === c.at[0] && (o.forceAt ? fracOf() : hourFracLog(S)) >= c.at[1]));
+  // le robot ne reste jamais bloqué (vu le 1er/12 : le second barillet apparu entre un îlot rapide et le train lent) : il retire la pièce
+  // la moins précieuse du chemin en rouge, jusqu’à ce que ça tourne, comme un joueur qui voit le rouge
+  const unjam = () => {
+    for (let g = 0; g < 8; g++) {
+      const an = getAn(S); if (!an.jam) return;
+      const ks = [...an.cycle], tops = ks.filter(enHaut).map(BAS).filter(k => S.pont[k]);
+      if (tops.length) { liftPont(S, tops[0]); continue; }
+      const gs = ks.filter(k => S.board[k] && S.board[k].k === 'g' && !S.board[k].fx).sort((a, b) => S.board[a].m - S.board[b].m);
+      if (!gs.length) return;
+      const it = lift(S, gs[0]); if (it && it.k === 'g') sellGear(S, it.m);
+    }
+  };
   const defis = () => {   // commandes livrées et réparations faites pendant la séance active (approximation)
     const before = TOOLS.filter(x => hasTool(S, x.id)).length, rep0 = S.rep;
     for (const c of CMDS) if (!S.cmdDone[c.id] && cmdOpenSim(c)) { S.cmdDone[c.id] = true; S.rep += c.d; }
@@ -1574,7 +1746,7 @@ function simulateCore(opts) {
     for (const e of ev) {
       if (e.t === 'hour') {
         news('hour');
-        log.hours.push({ h: HEURES[e.h - 1].n, min: +(t / 60).toFixed(1), day: +(t / DAY).toFixed(2), revs: S.revisions, springs: S.springs, rep: S.rep, rate: fmt(rate(S)), mix: METALS.slice(0, 5).map((m, i) => Object.values(S.board).filter(p => p.k === 'g' && p.m === i).length).join('/'), up: [S.up.huile, S.up.taille0, S.up.taille1, S.up.taille2, S.rubisOwned].join('/') });
+        log.hours.push({ h: HEURES[e.h - 1].n, min: +(t / 60).toFixed(1), day: +(t / DAY).toFixed(2), run: +(runClock / 3600).toFixed(2), revs: S.revisions, springs: S.springs, rep: S.rep, rate: fmt(rate(S)), mix: METALS.slice(0, 5).map((m, i) => Object.values(S.board).filter(p => p.k === 'g' && p.m === i).length).join('/'), up: [S.up.huile, S.up.taille0, S.up.taille1, S.up.taille2, S.rubisOwned].join('/') });
         const h = HEURES[e.h - 1]; if (h.comp) placeComp(h.comp);
         if (e.h >= 12) { log.endState = JSON.stringify(Object.assign({}, S, { _an: null })); log.endDay = +(t / DAY).toFixed(2); if (o.cal) startNext = 2; }
       } else if (e.t === 'etape') {
@@ -1588,7 +1760,7 @@ function simulateCore(opts) {
     if (phase === 'off') continue;
     if (o.days && phase === 'active') defis();
     if (phase === 'active' || t - lastBuy >= CHECK) {
-      lastBuy = t;
+      lastBuy = t; unjam();
       let bought = 0;
       const sig = Math.round(S.tics > 0 ? Math.log10(S.tics) * 20 : 0) + '|' + gearsOnBoard(S);
       if (!(phase === 'active' && S.tics < minCostSeen && sig === minCostSig)) {
@@ -1672,6 +1844,8 @@ window.__horloger = { get S() { return S; }, get V() { return V; }, get UI() { r
   achExport() { return ACH.map(a => ({ id: a.id, nom: a.nom, desc: a.desc, hidden: !!a.hidden, svg: achIcon(a.id) })); },   // pour les icônes Steam
   sondePad(now = performance.now()) { pollPad(now); },   // pour tester la manette sans boucle d’images (volet masqué)
   redim() { resize(); },   // recalcule la platine (après un zoom posé par un script d’export)
+  // les ponts (v4.34), pour les essais : acheter, poser, les options du robot, l’analyse courante
+  pont: { buy: k => buyPont(S, k), place: (c, k) => placePont(S, c, k), lift: c => liftPont(S, c), block: (c, k) => pontBlock(S, c, k), options: k => pontOptions(S, k).map(o => ({ ax: o.ax, o: o.o, m: o.m, mid: o.mid, d: o.d, cost: o.cost })), an: () => getAn(S), dirty: () => { dirty(S); refreshAll(); } },
   amb: { etat: () => ({ ctx: AC ? AC.state : null, bus: !!AMB.bus, atelier: !!AMB.atelier, pluie: AMB.pluie ? AMB.pluie.f : null, musique: AMB.mus ? AMB.mus.f : null, charges: Object.keys(AMB.bufs).filter(k => AMB.bufs[k]).map(k => k + ' ' + AMB.bufs[k].duration.toFixed(1) + ' s'), rates: Object.keys(AMB.bufs).filter(k => AMB.bufs[k] === false), pluieProch: Math.round((AMB.pluieProch - Date.now()) / 1000), musProch: Math.round((AMB.musProch - Date.now()) / 1000), musFin: AMB.musFin ? Math.round((AMB.musFin - Date.now()) / 1000) : 0 }),
          pluie: on => ambPluie(on, 1), musique: on => ambMusique(on, 1), tick: () => ambTick(), charger: f => ambLoad(f).then(b => b ? b.duration : null), craque: () => ambCraque() },
   // pour la coque Electron : l’état résumé du bandeau, une vignette de la platine, les commandes du bandeau, un pas de simulation sans attendre une image
@@ -1707,8 +1881,11 @@ function restore(o) {
   base.ach = o.ach && typeof o.ach === 'object' ? o.ach : {};
   base.log = Array.isArray(o.log) ? o.log.slice(0, 50) : [];
   const ext = a => METALS.map((_, i) => (a && a[i]) || 0);   // une sauvegarde d’avant les calibres n’a que 5 métaux
-  base.tiroir = { g: ext(o.tiroir && o.tiroir.g), rubis: (o.tiroir && o.tiroir.rubis) || 0 };
+  base.tiroir = { g: ext(o.tiroir && o.tiroir.g), rubis: (o.tiroir && o.tiroir.rubis) || 0, G: Array.isArray(o.tiroir && o.tiroir.G) ? o.tiroir.G.slice() : [], p: Array.isArray(o.tiroir && o.tiroir.p) ? o.tiroir.p.slice() : [] };
   base.owned = ext(o.owned);
+  // les ponts (v4.34) : une sauvegarde d’avant n’en a pas ; une pièce du pont sans axe retourne dans la réserve
+  base.pont = o.pont && typeof o.pont === 'object' ? o.pont : {}; base.ownedPont = Object.assign({ G: 0, p: 0 }, o.ownedPont || {}); base.planPont = o.planPont && typeof o.planPont === 'object' ? o.planPont : null;
+  for (const k in base.pont) { const p = base.pont[k]; if (!PONT_PIECES[p.k] || !axisAt(base, k)) { delete base.pont[k]; if (PONT_PIECES[p.k]) base.tiroir[p.k].push(p.paid || 0); } }
   base.calDone = o.calDone || {}; base.poin = o.poin || 0;
   if (base.cal && !CALS[base.cal.n]) base.cal = null;
   if (base.cal) { placeFixed(base); if (base.cal.since == null) base.cal.since = base.stats.time; }
@@ -1909,9 +2086,9 @@ function resize() {
 }
 
 /* --- formes --- */
-function teethPath(g, rp, m) {
-  const ra = rp + m, rd = rp - 1.25 * m, w = Math.PI / N_TEETH;
-  for (let i = 0; i < N_TEETH; i++) {
+function teethPath(g, rp, m, n = N_TEETH) {
+  const ra = rp + m, rd = rp - 1.25 * m, w = Math.PI / n;
+  for (let i = 0; i < n; i++) {
     const a = i * 2 * w, r1 = a - w * 0.58, t1 = a - w * 0.3, t2 = a + w * 0.3, r2 = a + w * 0.58, nx = a + 2 * w - w * 0.58;
     if (i === 0) g.moveTo(rd * Math.cos(r1), rd * Math.sin(r1));
     g.quadraticCurveTo(rp * Math.cos(a - w * 0.54), rp * Math.sin(a - w * 0.54), ra * Math.cos(t1), ra * Math.sin(t1));
@@ -1941,7 +2118,7 @@ function graining(g, r1, step = 1.5) {
   g.lineWidth = 0.55;
   for (let r = 1.2, i = 0; r < r1; r += step, i++) { g.strokeStyle = i % 2 ? 'rgba(255,255,255,.075)' : 'rgba(0,0,0,.06)'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
 }
-function geom(D) { const rp = D / 2, m = D / N_TEETH; const rd = rp - 1.25 * m; return { rp, m, ra: rp + m, rd, rim: rd - Math.max(1.3 * m, rp * 0.11), hub: rp * 0.26 }; }
+function geom(D, n = N_TEETH) { const rp = D / 2, m = D / n; const rd = rp - 1.25 * m; return { rp, m, ra: rp + m, rd, rim: rd - Math.max(1.3 * m, rp * 0.11), hub: rp * 0.26 }; }
 
 function newSprite(D, extra = 0.14) {
   const { ra } = geom(D); const half = ra + D * extra + 3;
@@ -1950,8 +2127,10 @@ function newSprite(D, extra = 0.14) {
   return { c, g, half };
 }
 function buildGear(D, pal, spokes, curve, opts = {}) {
-  const s = newSprite(D), g = s.g, { rp, m, ra, rd, rim, hub } = geom(D);
-  g.beginPath(); teethPath(g, rp, m);
+  const n = opts.n || N_TEETH;   // les grandes roues du pont ont 48 dents, même module
+  const s = newSprite(D), g = s.g; let { rp, m, ra, rd, rim, hub } = geom(D, n);
+  if (opts.hub) hub = rp * opts.hub;   // moyeu plus petit : la grande roue laisse voir ce qui tourne dessous
+  g.beginPath(); teethPath(g, rp, m, n);
   if (spokes) windowsPath(g, hub, rim, spokes, curve, Math.max(1.1, rp * (opts.thin ? 0.05 : 0.075)));
   if (opts.glass) g.globalAlpha = 0.62;
   g.fillStyle = metalFill(g, 0, ra, pal); g.fill('evenodd');
@@ -1995,9 +2174,11 @@ function buildGear(D, pal, spokes, curve, opts = {}) {
   return s;
 }
 function buildShadow(D, spokes, curve, opts = {}) {
-  const s = newSprite(D, 0.22), g = s.g, { rp, m, hub, rim } = geom(D);
+  const n = opts.n || N_TEETH;
+  const s = newSprite(D, 0.22), g = s.g; let { rp, m, hub, rim } = geom(D, n);
+  if (opts.hub) hub = rp * opts.hub;
   if ('filter' in g) g.filter = `blur(${Math.max(1.5, D * 0.035)}px)`;
-  g.beginPath(); teethPath(g, rp, m);
+  g.beginPath(); teethPath(g, rp, m, n);
   if (spokes && !opts.solid) windowsPath(g, hub, rim, spokes, curve, Math.max(1.1, rp * (opts.thin ? 0.05 : 0.075)));
   g.fillStyle = 'rgba(8, 14, 12, .5)'; g.fill('evenodd');
   return s;
@@ -2051,6 +2232,45 @@ function screwHead(g, x, y, r, slotA) {
   g.fillStyle = 'rgba(190,210,255,.35)'; g.fillRect(-r * 0.95, r * 0.13, r * 1.9, r * 0.06);
   g.restore();
 }
+// le pignon du pont : une petite roue d’acier bleui, pleine, avec sa tige carrée
+const PAL_G = { lo: '#8a6214', mid: '#d9ad4a', hi: '#fbe9ad', hi2: '#ecc96a', edge: '#5e4210' };
+const PAL_PG = { lo: '#2a3240', mid: '#5c6980', hi: '#c5d0e0', hi2: '#8d9ab0', edge: '#171c26' };
+function buildPignon(D) {
+  const s = buildGear(D, PAL_PG, 0, 0, { solid: '#3b4556' }), g = s.g, { rim } = geom(D);
+  const a = rim * 0.42;
+  g.save(); g.rotate(Math.PI / 4);
+  const gr = g.createLinearGradient(-a, -a, a, a); gr.addColorStop(0, '#dfe6f1'); gr.addColorStop(0.5, '#7d8ba3'); gr.addColorStop(1, '#2b3442');
+  g.fillStyle = gr; g.fillRect(-a, -a, 2 * a, 2 * a); g.lineWidth = Math.max(0.6, D * 0.012); g.strokeStyle = '#141922'; g.strokeRect(-a, -a, 2 * a, 2 * a);
+  g.restore();
+  return s;
+}
+// le pont : trois bras du pivot de l’axe aux trois vis, dans la finition de la platine, avec son ombre
+function drawPont(k, D, era) {
+  const [q, r] = pk(k); const [x, y] = hexPx(q, r, D);
+  const feet = pontFeetOf(k).map(f => { const [fq, fr] = pk(f); return hexPx(fq, fr, D); });
+  const w = D * 0.46;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // ombre portée
+  ctx.strokeStyle = 'rgba(8,14,12,.38)'; ctx.lineWidth = w * 1.1;
+  ctx.beginPath(); for (const [fx, fy] of feet) { ctx.moveTo(x + D * 0.05, y + D * 0.09); ctx.lineTo(fx + D * 0.05, fy + D * 0.09); } ctx.stroke();
+  // le métal : un dégradé du centre vers les bords, bordé d’un anglage clair
+  const gr = ctx.createRadialGradient(x, y, D * 0.3, x, y, D * 2.3); gr.addColorStop(0, era.base[0]); gr.addColorStop(0.6, era.base[1]); gr.addColorStop(1, era.base[2]);
+  ctx.strokeStyle = era.bevel[2]; ctx.lineWidth = w + 2.4;
+  ctx.beginPath(); for (const [fx, fy] of feet) { ctx.moveTo(x, y); ctx.lineTo(fx, fy); } ctx.stroke();
+  ctx.strokeStyle = gr; ctx.lineWidth = w;
+  ctx.beginPath(); for (const [fx, fy] of feet) { ctx.moveTo(x, y); ctx.lineTo(fx, fy); } ctx.stroke();
+  ctx.strokeStyle = era.hi; ctx.lineWidth = Math.max(0.8, D * 0.025);
+  ctx.beginPath(); for (const [fx, fy] of feet) { ctx.moveTo(x - D * 0.02, y - D * 0.1); ctx.lineTo(fx - D * 0.02, fy - D * 0.1); } ctx.stroke();
+  // le coussinet du centre et les trois vis bleuies
+  ctx.beginPath(); ctx.arc(x, y, w * 0.9, 0, TAU); ctx.fillStyle = gr; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = era.bevel[2]; ctx.stroke();
+  feet.forEach(([fx, fy], i) => screwHead(ctx, fx, fy, D * 0.15, 0.6 + i * 1.3));
+  ctx.restore();
+}
+// une roue dessinée avec sa vitesse : au-delà de ×9, trois copies décalées d’un tiers de dent font un flou de mouvement
+function blitVite(s, x, y, a, sc, inf, n = N_TEETH) {
+  if (inf && inf.turn && Math.pow(PONT_RATIO, inf.e || 0) >= 9 && !reducedMotion()) { const d = TAU / n / 3; blit(s, x, y, a - d, sc, 0.45); blit(s, x, y, a + d, sc, 0.45); blit(s, x, y, a, sc, 0.6); }
+  else blit(s, x, y, a, sc);
+}
 function buildRubis(D) {
   const s = newSprite(D, 0), g = s.g; const r = D * 0.19;
   g.beginPath(); g.arc(1, 2, r * 1.08, 0, TAU); g.fillStyle = 'rgba(0,0,0,.28)'; g.fill();
@@ -2074,6 +2294,11 @@ function sprite(kind, D) {
   else if (kind === 'fx:quant') s = buildGear(D, { lo: '#132a66', mid: '#3a5fc4', hi: '#b9ccff', hi2: '#6f8ee6', edge: '#0c1b44' }, 6, 0.1, { thin: true });
   else if (/^s\d$/.test(kind)) { const m = METALS[+kind.slice(1)]; s = buildShadow(D, m.spokes, m.curve, { thin: m.thin }); }
   else if (kind === 'bar') s = buildBarillet(D);
+  // l’étage du pont : la grande roue (48 dents, trois fois le diamètre, six larges fenêtres pour voir dessous) et le pignon d’acier
+  else if (kind === 'G') s = buildGear(D * 3, PAL_G, 5, 0.3, { n: 48, thin: true, ring: true, hub: 0.13 });
+  else if (kind === 'sG') s = buildShadow(D * 3, 5, 0.3, { n: 48, thin: true, hub: 0.13 });
+  else if (kind === 'pg') s = buildPignon(D);
+  else if (kind === 'sp') s = buildShadow(D, 0, 0, { solid: true });
   else if (kind === 'rochet') s = buildRochet(D);
   else if (kind === 'rubis') s = buildRubis(D);
   else if (kind.startsWith('c:')) {
@@ -2490,7 +2715,7 @@ function drawBoard(now, dtReal) {
     const inf = k === '0,0' ? { dir: 1, on: true } : an.bars.includes(k) ? { dir: an.color[k] === 1 ? -1 : 1, on: true } : an.info[k];
     const ph = an.phase[k] || 0;
     if (!inf || !inf.on) return ph + (an.color[k] === 1 ? -1 : 1) * 0.0;
-    let a = inf.dir * UI.phi + ph;
+    let a = inf.dir * visE(inf.e) * UI.phi + ph;
     if (an.jam && !rm) a += 0.035 * Math.sin(t * 38 + hash(k) * 6);
     return a;
   };
@@ -2515,7 +2740,7 @@ function drawBoard(now, dtReal) {
       continue;
     }
     if (p.k === 'g') {
-      blit(sprite('g' + p.m, Dt), x, y, a, sc);
+      blitVite(sprite('g' + p.m, Dt), x, y, a, sc, inf);
       rimLight(x, y, D);
       jewel(x, y, D, p.m === 0);
       if (V && V.fixed.has(k)) screwHead(ctx, x + D * 0.27, y - D * 0.27, D * 0.075, 0.5);
@@ -2547,6 +2772,27 @@ function drawBoard(now, dtReal) {
       if (!inf.on) { ctx.beginPath(); ctx.arc(x, y, D * 0.56, 0, TAU); ctx.fillStyle = 'rgba(18, 38, 34, .22)'; ctx.fill(); }
     }
   }
+  // l’étage du pont, au-dessus de tout : les ponts (trois bras vissés), puis les ombres, puis les grandes roues et les pignons
+  const PT = ST.pont || {}, topKeys = Object.keys(PT);
+  if (topKeys.length) {
+    const eraP = ERAS[eraOf(S)];
+    for (const k of topKeys) if (PT[k].k === 'G') drawPont(k, D, eraP);
+    const angleTop = k => { const inf = an.info[HAUT(k)], ph = an.phase[HAUT(k)] || 0; if (!inf || !inf.on) return ph; let a2 = inf.dir * visE(inf.e) * UI.phi + ph; if (an.jam && !rm) a2 += 0.035 * Math.sin(t * 38 + hash(k) * 6); return a2; };
+    for (const k of topKeys) { const [q, r] = pk(k); const [x, y] = hexPx(q, r, D); blit(sprite(PT[k].k === 'G' ? 'sG' : 'sp', Dt), x + D * 0.08, y + D * 0.12, angleTop(k), sc); }
+    for (const k of topKeys) {
+      const p = PT[k], [q, r] = pk(k), [x, y] = hexPx(q, r, D), a2 = angleTop(k), inf = an.info[HAUT(k)] || {};
+      blitVite(sprite(p.k === 'G' ? 'G' : 'pg', Dt), x, y, a2, sc, inf, PONT_PIECES[p.k].n);
+      if (p.k === 'G') { ctx.beginPath(); ctx.arc(x, y, D * 1.56, 0, TAU); ctx.strokeStyle = 'rgba(255,240,200,.28)'; ctx.lineWidth = 1.2; ctx.stroke(); jewel(x, y, D, false); }
+      if (!inf.on) { ctx.beginPath(); ctx.arc(x, y, D * (p.k === 'G' ? 1.6 : 0.56), 0, TAU); ctx.fillStyle = 'rgba(18, 38, 34, .22)'; ctx.fill(); }
+    }
+  }
+  // une pièce du pont en main : les axes possibles s’entourent (vert : elle tournera ; rouge : le rouage se contredirait ; orange : pignon sans grande roue)
+  if (hand && isPont(hand)) for (const k in prev) {
+    const st = prev[k]; if (st === 'noaxe' || st === 'nofit') continue;
+    const [q, r] = pk(k); const [x, y] = hexPx(q, r, D);
+    ctx.beginPath(); ctx.arc(x, y, D * 0.56, 0, TAU); ctx.lineWidth = 2.5; ctx.strokeStyle = st === 'ok' ? 'rgba(143,214,164,.9)' : st === 'jam' ? 'rgba(238,100,97,.9)' : st === 'seul' ? 'rgba(235,171,71,.9)' : 'rgba(200,205,200,.7)'; ctx.stroke();
+    if (st === 'jam') crossMark(x, y, D * 0.11);
+  }
   // éclat doré sur les pièces touchées par la dernière action
   if (UI.flash) {
     const f = (now - UI.flash.t0) / 1100;
@@ -2560,9 +2806,9 @@ function drawBoard(now, dtReal) {
   // blocage : le triangle en rouge
   if (an.jam) {
     const pu = rm ? 0.7 : 0.55 + 0.45 * Math.sin(t * 6);
-    for (const k of an.cycle) { const [q, r] = pk(k); const [x, y] = hexPx(q, r, D); ctx.beginPath(); ctx.arc(x, y, D * 0.6, 0, TAU); ctx.strokeStyle = `rgba(238,100,97,${pu})`; ctx.lineWidth = 3; ctx.stroke(); }
-    const ks = [...an.cycle]; ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = `rgba(238,100,97,${0.5 * pu})`; ctx.lineWidth = 2; ctx.beginPath();
-    for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const [a1, b1] = pk(ks[i]), [a2, b2] = pk(ks[j]); if (hexDist(a1 - a2, b1 - b2) !== 1) continue; const [x1, y1] = hexPx(a1, b1, D), [x2, y2] = hexPx(a2, b2, D); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
+    for (const k of an.cycle) { const [q, r] = pk(BAS(k)); const [x, y] = hexPx(q, r, D); ctx.beginPath(); ctx.arc(x, y, D * (enHaut(k) && PT[BAS(k)] && PT[BAS(k)].k === 'G' ? 1.6 : 0.6), 0, TAU); ctx.strokeStyle = `rgba(238,100,97,${pu})`; ctx.lineWidth = 3; ctx.stroke(); }
+    const ks = [...an.cycle].map(BAS); ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = `rgba(238,100,97,${0.5 * pu})`; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const [a1, b1] = pk(ks[i]), [a2, b2] = pk(ks[j]); const dd = hexDist(a1 - a2, b1 - b2); if (dd !== 1 && !(an.ratio && dd === 2)) continue; const [x1, y1] = hexPx(a1, b1, D), [x2, y2] = hexPx(a2, b2, D); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
     ctx.stroke(); ctx.restore();
   }
   // survol
@@ -2582,12 +2828,13 @@ function drawBoard(now, dtReal) {
   }
   // pièce en main (fantôme)
   const gk = hand ? (UI.kbFocus ? UI.kbCursor : (UI.hover || UI.kbCursor)) : null;
-  if (hand && gk && placeable(ST, gk)) {
+  if (hand && gk && (isPont(hand) ? inPlate(ST, gk) : placeable(ST, gk))) {
     const [q, r] = pk(gk); const [x, y] = hexPx(q, r, D); const st = prev[gk];
-    const ring = st === 'ok' ? 'rgba(143,214,164,.95)' : st === 'jam' ? 'rgba(238,100,97,.95)' : st === 'wrong' ? 'rgba(235,171,71,.95)' : st === 'idle' || st === 'cap' ? 'rgba(200,205,200,.8)' : 'rgba(255,140,165,.9)';
+    const ring = st === 'ok' ? 'rgba(143,214,164,.95)' : st === 'jam' ? 'rgba(238,100,97,.95)' : st === 'wrong' || st === 'seul' ? 'rgba(235,171,71,.95)' : st === 'idle' || st === 'cap' || st === 'noaxe' || st === 'nofit' ? 'rgba(200,205,200,.8)' : 'rgba(255,140,165,.9)';
     if (hand.k === 'r') blit(sprite('rubis', Dt), x, y, 0, sc, 0.8);
+    else if (isPont(hand)) blit(sprite(hand.k === 'G' ? 'G' : 'pg', Dt), x, y, (an.color[gk] === 1 ? -1 : 1) * UI.phi, sc, 0.62);
     else blit(sprite(hand.k === 'g' ? 'g' + hand.m : 'c:' + hand.id, Dt), x, y, (an.color[gk] === 1 ? -1 : 1) * UI.phi, sc, 0.62);
-    ctx.beginPath(); ctx.arc(x, y, hand.k === 'r' ? D * 0.26 : D * 0.6, 0, TAU); ctx.strokeStyle = ring; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, hand.k === 'r' ? D * 0.26 : hand.k === 'G' ? D * 1.6 : D * 0.6, 0, TAU); ctx.strokeStyle = ring; ctx.lineWidth = 2.2; ctx.stroke();
     if (st === 'jam') crossMark(x, y, D * 0.2);   // lisible sans les couleurs : une croix sur ce qui bloquerait
   }
   if (UI.kbCursor && UI.kbFocus && (!hand || !UI.hover)) { const [q, r] = pk(UI.kbCursor); const [x, y] = hexPx(q, r, D); ctx.save(); ctx.setLineDash([4, 3]); ctx.lineDashOffset = rm ? 0 : -t * 10; ctx.beginPath(); ctx.arc(x, y, D * 0.66, 0, TAU); ctx.strokeStyle = 'rgba(243,217,153,.95)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }
@@ -2648,7 +2895,7 @@ function drawIcon(c, kind, size, dpr) {
   const s = sprite(kind, D); DPR = keepD;
   const f = size / (s.half * 2) * 1.0;
   g.drawImage(s.c, (size - s.half * 2 * f) / 2, (size - s.half * 2 * f) / 2, s.half * 2 * f, s.half * 2 * f);
-  if (kind.startsWith('g') || kind.startsWith('c:')) {
+  if ((kind.startsWith('g') && kind !== 'G') || kind.startsWith('c:')) {
     g.beginPath(); g.arc(size / 2, size / 2, size * 0.06, 0, TAU); g.fillStyle = kind === 'g0' ? '#d9dee6' : '#c8163f'; g.fill();
   }
 }
@@ -2996,6 +3243,16 @@ function buildShop() {
   row.append(ic, tx, bt, lk); shop.appendChild(row);
   const R = { row, sb: tx.querySelector('.sb'), gn: tx.querySelector('.gn'), nw: tx.querySelector('.new'), bt, lk, kind: 'r', id: 'r' };
   hoverRow(R); shopRows.push(R);
+  for (const kind of ['G', 'p']) {   // l’étage du pont (heure IV)
+    const row2 = document.createElement('div'); row2.className = 'row';
+    const ic2 = document.createElement('div'); ic2.className = 'ic'; ic2.appendChild(iconCanvas(kind === 'G' ? 'G' : 'pg'));
+    const tx2 = document.createElement('div'); tx2.innerHTML = `<div class="nm">${PONT_PIECES[kind].nom}<span class="new" hidden>${L('Nouveau')}</span></div><div class="sb"></div><div class="gn"></div>`;
+    const bt2 = document.createElement('button'); bt2.type = 'button'; bt2.className = 'buy'; bt2.addEventListener('click', () => onBuyPont(kind));
+    const lk2 = document.createElement('div'); lk2.className = 'lockline';
+    row2.append(ic2, tx2, bt2, lk2); shop.appendChild(row2);
+    const R2 = { row: row2, sb: tx2.querySelector('.sb'), gn: tx2.querySelector('.gn'), nw: tx2.querySelector('.new'), bt: bt2, lk: lk2, kind: 'P', pk: kind, id: 'P' + kind };
+    hoverRow(R2); shopRows.push(R2);
+  }
 
   const ups = $('ups'); ups.textContent = '';
   UPGRADES.forEach(u => {
@@ -3019,6 +3276,7 @@ function hoverRow(R) {
     const G = gains();
     if (R.kind === 'g') UI.bestCells = new Set((G.g[R.m] || []).slice(0, 3).map(x => x[0]));
     else if (R.kind === 'r') UI.bestCells = new Set((G.r || []).slice(0, 3).map(x => x[0]));
+    else if (R.kind === 'P') { const o = G.P && G.P[R.pk]; UI.bestCells = o ? new Set([o.ax, o.o].filter(Boolean)) : null; }
     else if (R.u) UI.bestCells = new Set(touchedBy(R.u));
   };
   R.row.addEventListener('mouseenter', on); R.row.addEventListener('focusin', on);
@@ -3034,7 +3292,7 @@ function touchedBy(u) {
 /* --- lisibilité : ce que rapporte chaque achat (calculé quand la platine change) --- */
 let gainSig = '', gainData = null;
 function gains() {
-  const sig = JSON.stringify(S.board) + '|' + JSON.stringify(S.up) + '|' + S.hours + '|' + S.ring + '|' + S.springs + '|' + (S.cal ? S.cal.n + '.' + S.cal.etape : '') + '|' + S.rep;
+  const sig = JSON.stringify(S.board) + '|' + JSON.stringify(S.pont) + '|' + grandesN(S) + '|' + JSON.stringify(S.up) + '|' + S.hours + '|' + S.ring + '|' + S.springs + '|' + (S.cal ? S.cal.n + '.' + S.cal.etape : '') + '|' + S.rep;
   if (gainData && sig === gainSig) return gainData;
   const an0 = getAn(S), gm0 = globalMult(S, an0, false), P0 = rate(S, an0, false);
   const norm = gm0 > 0 ? gm0 : 1;
@@ -3049,7 +3307,8 @@ function gains() {
     }
     return res.sort((x, y) => y[1] - x[1]);
   };
-  const data = { g: METALS.map((m, i) => metalOpen(S, i) ? cellsFor({ k: 'g', m: i }) : []), r: rubisOpen(S) ? cellsFor({ k: 'r' }) : [], up: {} };
+  const data = { g: METALS.map((m, i) => metalOpen(S, i) ? cellsFor({ k: 'g', m: i }) : []), r: rubisOpen(S) ? cellsFor({ k: 'r' }) : [], up: {},
+    P: { G: pontOptions(S, 'G')[0] || null, p: pontOptions(S, 'p')[0] || null } };   // la meilleure pose de grande roue et de pignon
   for (const u of UPGRADES) {
     if (u.metal == null) continue;
     const l = S.up[u.id] || 0; if (l >= u.max || !u.unlock(S)) continue;
@@ -3117,6 +3376,16 @@ function onBuyRubis() {
   if (slot) { const P0 = rateNow(); place(S, slot, it); afterBoardChange(); SND.place(); feedback([slot, ...neighbors(slot)], P0, slot); } else setHand(it);
   refreshAll();
 }
+function onBuyPont(kind) {
+  audioInit();
+  if (!pontOpen(S)) return;
+  if (kind === 'G' && grandesN(S) >= grandesMax(S)) { SND.nope(); flashHint(L('Pas de grande roue de plus pour l’instant.')); return; }
+  if (!buyPont(S, kind)) { SND.nope(); flashHint(L`Il manque ${fmt(pontCost(S, kind) - S.tics)} tics pour cette pièce.`); return; }
+  SND.buy(); clearUndo(); S.seen.rows = S.seen.rows || {}; S.seen.rows['P' + kind] = true; S.seen.pontHint = true;
+  const it = { k: kind }; const slot = S.settings.autoPlan ? planSlot(S, it) : null;
+  if (slot) { const P0 = rateNow(); placePont(S, slot, kind); afterBoardChange(); SND.place(); feedback([slot], P0, slot); } else setHand(it);
+  refreshAll();
+}
 function onBuyUp(u) {
   audioInit();
   const P0 = rateNow(), keys = u.id === 'echap' ? [compOnBoard(S, 'echappement')].filter(Boolean) : touchedBy(u);
@@ -3147,6 +3416,17 @@ function setHand(it) {
 }
 function computePreview() {
   const it = UI.hand, out = {}, ST = VS();
+  if (isPont(it)) {   // une pièce du pont : sur chaque axe possible, ce qu’elle ferait
+    for (const [q, r] of cellsWithin(ST.ring)) {
+      const k = key(q, r), why = pontBlock(ST, k, it.k);
+      if (why) { if (why !== 'meme') out[k] = why === 'axe' || why === 'ferme' ? 'noaxe' : 'nofit'; continue; }
+      const old = ST.pont[k]; ST.pont[k] = { k: it.k, paid: 0 };
+      const a = analyze(ST);
+      if (old) ST.pont[k] = old; else delete ST.pont[k]; dirty(ST);
+      out[k] = a.jam ? 'jam' : !a.info[HAUT(k)].turn ? 'idle' : it.k === 'p' && !pontEngaged(ST, k, 'p') ? 'seul' : 'ok';
+    }
+    return out;
+  }
   for (const [q, r] of cellsWithin(ST.ring)) {
     const k = key(q, r); if (!placeable(ST, k)) continue;
     const old = ST.board[k];
@@ -3170,8 +3450,29 @@ function afterBoardChange() {
   UI.preview = UI.hand ? computePreview() : null;
   renderTiroir(); renderHint(); renderComps();
 }
+// poser la pièce du pont qu’on a en main
+function tryPlacePont(k) {
+  const it = UI.hand, why = pontBlock(S, k, it.k);
+  if (why === 'meme') return false;
+  if (why) {
+    SND.nope();
+    flashHint(why === 'axe' ? L('Une pièce du pont se pose sur un axe : un pivot qui porte déjà une roue.') : why === 'pieds' ? L('Le pont se visse sur les trois trous à deux pas de l’axe : il faut qu’ils soient libres, ou garnis de rubis.') : why === 'ferme' ? L('Les ponts s’ouvrent à l’heure IV.') : L('Pas la place : une autre pièce du pont gênerait.'));
+    return false;
+  }
+  const P0 = UI.liftP0 != null && sameItem(it, UI.liftItem) ? UI.liftP0 : rateNow();
+  const fromLift = UI.handFrom != null;
+  if (!fromLift) pushUndo();
+  if (!placePont(S, k, it.k)) { if (!fromLift) UI.undo.pop(); return false; }
+  UI.liftP0 = null; UI.handFrom = null;
+  SND.place(); S.seen.placed = true; S.seen.pontHint = true;
+  if (tiroirCount(S, it) <= 0) UI.hand = null;
+  afterBoardChange(); refreshAll(); updateCursor();
+  feedback(it.k === 'G' ? [k, ...pontOutsOf(k).filter(o => S.pont[o])] : [k], P0, k);
+  return true;
+}
 function tryPlace(k) {
   const it = UI.hand; if (!it) return false;
+  if (isPont(it)) return tryPlacePont(k);
   if (!placeable(S, k)) { SND.nope(); flashHint(k === '0,0' ? L('Le barillet occupe le centre de la platine.') : S.board[k] && S.board[k].fx ? L('Cette pièce est vissée sur la platine : elle ne bouge pas.') : getAn(S).bars.includes(k) ? L('Un barillet est vissé sur ce pivot.') : S.cal ? L('Pas de pivot ici.') : SCREWS.has(k) ? L('Une vis de pont occupe ce pivot.') : L('Ce pivot n’est pas encore percé : la platine s’agrandira plus tard.')); return false; }
   if (capBlocks(S, k, it)) { SND.nope(); flashHint(L`Extra-plat : ${capOf(S)} roues au plus. Posez-la sur une roue déjà en place pour la remplacer.`); return false; }
   const old = S.board[k];
@@ -3189,6 +3490,11 @@ function tryPlace(k) {
 }
 function liftToHand(k) {
   const P0 = rateNow();
+  if (S.pont[k]) {   // la pièce du pont d’abord : on démonte par le dessus
+    pushUndo(); const it = liftPont(S, k); UI.liftP0 = P0; UI.liftItem = it; SND.lift(); UI.hand = it; UI.handFrom = k; afterBoardChange(); refreshAll(); updateCursor();
+    if (!UI.dragging) showDelta(rateNow() - P0, P0);
+    return;
+  }
   if (!S.board[k] || S.board[k].fx) return;
   pushUndo();
   const it = lift(S, k); if (!it) return;
@@ -3196,7 +3502,10 @@ function liftToHand(k) {
   SND.lift(); UI.hand = it; UI.handFrom = k; afterBoardChange(); refreshAll(); updateCursor();
   if (!UI.dragging) showDelta(rateNow() - P0, P0);
 }
-function liftToTiroir(k) { if (!S.board[k] || S.board[k].fx) return; const P0 = rateNow(); pushUndo(); lift(S, k); SND.lift(); afterBoardChange(); refreshAll(); showDelta(rateNow() - P0, P0); }
+function liftToTiroir(k) {
+  if (S.pont[k]) { const P0 = rateNow(); pushUndo(); liftPont(S, k); SND.lift(); afterBoardChange(); refreshAll(); showDelta(rateNow() - P0, P0); return; }
+  if (!S.board[k] || S.board[k].fx) return; const P0 = rateNow(); pushUndo(); lift(S, k); SND.lift(); afterBoardChange(); refreshAll(); showDelta(rateNow() - P0, P0);
+}
 function doRing() {
   if (!S.carReady || !getAn(S).car) return;
   const ev = []; const g = ringCarillon(S, 1, ev, false);
@@ -3207,7 +3516,7 @@ function doRing() {
 const undoSig = () => V ? 'v' + V.id : 's' + S.revisions + '|' + (S.cal ? S.cal.n : 0);
 function pushUndo() {
   const st = V ? { sig: undoSig(), board: JSON.stringify(V.board), moves: V.moves }
-    : { sig: undoSig(), board: JSON.stringify(S.board), tiroir: JSON.stringify(S.tiroir), grav: S.grav.slice() };
+    : { sig: undoSig(), board: JSON.stringify(S.board), tiroir: JSON.stringify(S.tiroir), grav: S.grav.slice(), pont: JSON.stringify(S.pont), ownedPont: JSON.stringify(S.ownedPont) };
   UI.undo.push(st); if (UI.undo.length > 30) UI.undo.shift();
 }
 function clearUndo() { UI.undo.length = 0; }
@@ -3217,7 +3526,7 @@ function undoMove() {
   const st = UI.undo.pop();
   if (!st) { flashHint(L('Rien à annuler.'), '', 1800); return; }
   if (V) { V.board = JSON.parse(st.board); V.moves = st.moves; UI.rPiece = null; UI.hand = null; UI.preview = null; dirty(V); renderRepBar(); renderHint(); updateCursor(); }
-  else { S.board = JSON.parse(st.board); S.tiroir = JSON.parse(st.tiroir); S.grav = st.grav; UI.hand = null; UI.handFrom = null; UI.preview = null; dirty(S); afterBoardChange(); refreshAll(); updateCursor(); }
+  else { S.board = JSON.parse(st.board); S.tiroir = JSON.parse(st.tiroir); S.grav = st.grav; if (st.pont) { S.pont = JSON.parse(st.pont); S.ownedPont = JSON.parse(st.ownedPont); } UI.hand = null; UI.handFrom = null; UI.preview = null; dirty(S); afterBoardChange(); refreshAll(); updateCursor(); }
   SND.lift(); toast(L('Dernier déplacement annulé.'), 2500);
 }
 
@@ -3232,7 +3541,7 @@ function updateCursor() {
   const k = UI.hover, ST = VS(); cv.classList.remove('grab', 'place', 'wind');
   if (UI.hand || UI.engrave) cv.classList.add('place');
   else if (k === '0,0' && !V) cv.classList.add('wind');
-  else if (k && ST.board[k] && !ST.board[k].fx && !(V && V.fixed.has(k))) cv.classList.add('grab');
+  else if (k && ((ST.board[k] && !ST.board[k].fx && !(V && V.fixed.has(k))) || (!V && S.pont[k]))) cv.classList.add('grab');
 }
 cv.addEventListener('pointerdown', e => {
   audioInit(); const k = cellAt(e); UI.downXY = [e.clientX, e.clientY]; UI.downKey = k; UI.kbFocus = false;   // la souris reprend la main : le curseur clavier s’efface
@@ -3249,6 +3558,7 @@ cv.addEventListener('pointerdown', e => {
   if (UI.hand) return;
   const p = S.board[k];
   if (p && p.k === 'c' && p.id === 'carillon' && S.carReady && getAn(S).car) { doRing(); UI.downKey = null; return; }
+  if (S.pont[k]) { UI.dragFrom = k; return; }   // la pièce du pont, au-dessus, se prend en premier
   if (p && p.fx) { SND.nope(); flashHint(L('Cette pièce est vissée sur la platine : elle ne bouge pas. Faites venir le rouage jusqu’à elle.')); return; }
   if (p) UI.dragFrom = k;
 });
@@ -3281,9 +3591,30 @@ cv.addEventListener('contextmenu', e => {
   if (V) { if (UI.rPiece) rPlace(UI.handFrom, true); return; }
   if (UI.engrave) { UI.engrave = false; UI.toolHtml = null; renderAtelier(); renderHint(); updateCursor(); return; }
   if (UI.hand) { setHand(null); return; }
+  if (k && S.pont[k]) { liftToTiroir(k); return; }
   if (k && S.board[k] && S.board[k].fx) { SND.nope(); return; }
   if (k && S.board[k]) liftToTiroir(k);
 });
+// les infobulles des ponts : une pièce en main (selon l’aperçu), ou une pièce posée
+function pontTipHand(kind, st) {
+  if (st === 'ok') return kind === 'G' ? L('<span class="t-ok">La grande roue tournera avec cet axe. Ses sorties : les trois pivots à roue à deux pas, en ligne.</span>') : L('<span class="t-ok">Engrené par une grande roue : il tournera trois fois plus vite, et la roue du dessous aussi.</span>');
+  if (st === 'jam') return L('<span class="t-bad">Le rouage se contredirait : une roue devrait tourner à deux vitesses. Enlevez la roue qui relie l’entrée à la sortie.</span>');
+  if (st === 'seul') return L('<span class="t-warn">Aucune grande roue à deux pas en ligne : il tournerait pour rien.</span>');
+  if (st === 'idle') return L('<span class="t-sub">Cet axe ne tourne pas.</span>');
+  if (st === 'noaxe') return L('<span class="t-sub">Il faut un axe : une roue posée sur ce pivot.</span>');
+  return L('<span class="t-sub">Pas la place : le pont ou une autre pièce gênerait.</span>');
+}
+function pontTip(k) {
+  const an = getAn(S), p = S.pont[k], inf = an.info[HAUT(k)] || {}, e = inf.e || 0, below = S.board[k];
+  let h = `<b>${PONT_PIECES[p.k].nom}</b><br>`;
+  if (an.jam && inf.on) h += an.ratio ? L('<span class="t-bad">Bloquée : deux vitesses se contredisent</span>') : L('<span class="t-bad">Bloquée par le triangle</span>');
+  else if (!inf.on) h += L('<span class="t-sub">Immobile : son axe ne tourne pas</span>');
+  else if (p.k === 'G') { const outs = pontOutsOf(k).filter(o => S.pont[o] && S.pont[o].k === 'p').length; let sous = 0; for (const c of an.couvert) if (S.board[c] && S.board[c].k === 'g' && an.info[c].turn && hexDist(pk(c)[0] - pk(k)[0], pk(c)[1] - pk(k)[1]) <= 1) sous++; h += L`Tourne avec son axe (${fmtM(Math.pow(PONT_RATIO, e))}) · ${outs} ${plural(outs, L('pignon entraîné'), L('pignons entraînés'))} à ${fmtM(Math.pow(PONT_RATIO, e + 1))} · ${sous} ${plural(sous, L('roue sous le pont'), L('roues sous le pont'))} : ×2`; }
+  else h += pontEngaged(S, k, 'p') ? L`Entraîné par une grande roue : ${fmtM(Math.pow(PONT_RATIO, e))} pour la roue du dessous` : L('<span class="t-warn">Aucune grande roue ne l’entraîne</span>');
+  if (below && below.k === 'g') { const bi = an.info[k] || {}; h += L`<br><span class="t-sub">Dessous : roue ${METALS[below.m].de}${bi.turn ? ', ' + fmt(bi.val * globalMult(S, an)) + ' ' + tw(bi.val * globalMult(S, an)) + ' / s' : ''}</span>`; }
+  h += L('<br><span class="t-sub">Glisser pour déplacer · clic droit pour ranger</span>');
+  return h;
+}
 function rodTip(k) {
   const sec = S.rodage[k] || 0, l = rodLvl(sec), g = S.grav.includes(k);
   let h = '';
@@ -3321,13 +3652,15 @@ function showTip(e, k) {
   if (html) { /* déjà rempli */ }
   else if (UI.hand) {
     const st = (UI.preview || {})[k]; if (!st) { hideTip(); return; }
-    html = st === 'ok' ? L('<span class="t-ok">S’engrène : elle tournera.</span>')
+    html = isPont(UI.hand) ? pontTipHand(UI.hand.k, st) : st === 'ok' ? L('<span class="t-ok">S’engrène : elle tournera.</span>')
       : st === 'jam' ? L('<span class="t-bad">Bloquerait le mouvement : trois roues en triangle.</span>')
       : st === 'idle' ? L('<span class="t-sub">Ne touche pas le rouage : elle restera immobile.</span>')
       : st === 'wrong' ? L('<span class="t-warn">Ici, la lune tournerait à l’envers.</span>')
       : st === 'cap' ? L`<span class="t-sub">Extra-plat : ${capOf(S)} roues au plus. Posez-la sur une roue pour la remplacer.</span>`
       : L`Rubis : ${+st.slice(1)} ${plural(+st.slice(1), L('roue voisine'), L('roues voisines'))} produiront ${RB()} % de plus.`;
     if (S.board[k]) html += L('<br><span class="t-sub">La pièce en place retournera dans la réserve.</span>');
+  } else if (S.pont[k]) {
+    html = pontTip(k);
   } else if (k === '0,0') {
     html = L`<b>Le barillet</b><br>Son ressort entraîne tout le rouage.<br><span class="t-sub">Maintenez-le appuyé pour remonter le ressort.</span>`;
   } else {
@@ -3337,9 +3670,11 @@ function showTip(e, k) {
     if (p.k === 'g') {
       const per = inf.turn ? inf.val * globalMult(S, an) : 0;
       html = L`<b>Roue ${METALS[p.m].de}</b><br>`;
-      html += inf.turn ? `${fmt(per)} ${tw(per)} / s · ${dirTxt}` : an.jam && inf.on ? L('<span class="t-bad">Bloquée par le triangle</span>') : L('<span class="t-sub">Immobile : elle ne touche pas le rouage</span>');
+      html += inf.turn ? `${fmt(per)} ${tw(per)} / s · ${dirTxt}` : an.jam && inf.on ? (an.ratio ? L('<span class="t-bad">Bloquée : deux vitesses se contredisent</span>') : L('<span class="t-bad">Bloquée par le triangle</span>')) : L('<span class="t-sub">Immobile : elle ne touche pas le rouage</span>');
       if (inf.rub) html += `<br><span class="t-sub">${inf.rub} ${plural(inf.rub, L('rubis voisin'), L('rubis voisins'))} : +${inf.rub * RB()} %</span>`;
       if (inf.tb) html += L`<br><span class="t-sub">Tourbillon voisin : ×2</span>`;
+      if (inf.turn && inf.e) html += L`<br><span class="t-ok">Vitesse ${fmtM(inf.vit)} : derrière ${inf.e} ${plural(inf.e, L('pont'), L('ponts'))}</span>`;
+      if (inf.turn && inf.sp > 1) html += L('<br><span class="t-ok">Sous le pont : ×2 (pivot tenu des deux côtés)</span>');
       const C = calOf(S);
       if (C && inf.turn) {
         if (C.lumiere) html += inf.aj ? L`<br><span class="t-ok">À la lumière : ${inf.aj} ${plural(inf.aj, L('ajour'), L('ajours'))}, ${fmtM(1 + C.lumiere * inf.aj)}</span>` : L('<br><span class="t-sub">Ne borde aucun ajour</span>');
@@ -3473,14 +3808,14 @@ function kbAct() {
   if (UI.hand) { tryPlace(c); return; }
   const p = S.board[c];
   if (p && p.k === 'c' && p.id === 'carillon' && S.carReady && getAn(S).car) { doRing(); return; }
-  if (p && !p.fx) liftToHand(c);
+  if (S.pont[c] || (p && !p.fx)) liftToHand(c);
   else if (c === '0,0') flashHint(UI.padActive ? L('Le barillet : maintenez une gâchette pour remonter le ressort.') : L`Le barillet : maintenez ${nomTouche(touche('remonter'))} pour remonter le ressort.`);
   else { SND.nope(); flashHint(p ? L('Cette pièce est vissée sur la platine.') : UI.padActive ? L`Pivot libre : prenez d’abord une pièce (${PB('Y')}) ou une roue posée.` : L('Pivot libre : prenez d’abord une pièce (touches 1 à 9, R) ou une roue posée.')); }
 }
 function kbStore() {
   if (V) { const b = $('repRestart'); if (!b.hidden && !V.solved) b.click(); return; }   // en réparation : recommencer
   if (UI.hand) { setHand(null); return; }
-  if (UI.kbFocus && UI.kbCursor && S.board[UI.kbCursor]) liftToTiroir(UI.kbCursor);
+  if (UI.kbFocus && UI.kbCursor && (S.board[UI.kbCursor] || S.pont[UI.kbCursor])) liftToTiroir(UI.kbCursor);
 }
 
 /* ---- la manette (disposition standard de l’API Gamepad : Steam Deck, Xbox, PlayStation) ----
@@ -3658,6 +3993,7 @@ function renderTiroir() {
   const box = $('tiroir'); const items = [];
   METALS.forEach((m, i) => { if (S.tiroir.g[i] > 0) items.push({ it: { k: 'g', m: i }, n: S.tiroir.g[i], label: m.nom, icon: 'g' + i }); });
   if (S.tiroir.rubis > 0) items.push({ it: { k: 'r' }, n: S.tiroir.rubis, label: L('Rubis'), icon: 'rubis' });
+  for (const kind of ['G', 'p']) if ((S.tiroir[kind] || []).length) items.push({ it: { k: kind }, n: S.tiroir[kind].length, label: PONT_PIECES[kind].nom, icon: kind === 'G' ? 'G' : 'pg' });
   for (const id of S.comps) if (!compOnBoard(S, id)) items.push({ it: { k: 'c', id }, n: 1, label: COMPS[id].court, icon: 'c:' + id });
   const sig = items.map(x => x.icon + x.n).join('|') + '|' + JSON.stringify(UI.hand);
   if (sig === UI.tiroirSig) return; UI.tiroirSig = sig;
@@ -3675,6 +4011,11 @@ function renderTiroir() {
       const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'sell'; sb.textContent = L('Revendre');
       sb.title = L`Revendre une roue pour ${fmt(gearRefund(S, x.it.m))} tics (son prix d’achat)`;
       sb.addEventListener('click', () => { const g = sellGear(S, x.it.m); if (g) { SND.buy(); clearUndo(); if (UI.hand && !tiroirCount(S, UI.hand)) setHand(null); refreshAll(); } });
+      b.appendChild(sb);
+    } else if (isPont(x.it)) {
+      const t = S.tiroir[x.it.k], sb = document.createElement('button'); sb.type = 'button'; sb.className = 'sell'; sb.textContent = L('Revendre');
+      sb.title = L`Revendre pour ${fmt(t[t.length - 1] || 0)} tics (le prix payé)`;
+      sb.addEventListener('click', () => { const g = sellPont(S, x.it.k); if (g) { SND.buy(); clearUndo(); if (UI.hand && !tiroirCount(S, UI.hand)) setHand(null); refreshAll(); } });
       b.appendChild(sb);
     }
     box.appendChild(b);
@@ -3725,6 +4066,7 @@ function hintNow() {
   if (UI.engrave) return { text: L`Burin en main : cliquez un pivot pour le graver (${S.grav.length} / ${gravCount(S)}). Échap pour ranger le burin.`, cls: '' };
   const an = getAn(S);
   if (an.b2conflict) return { text: S.cal ? L('Un barillet vissé est relié dans le mauvais sens : tout est bloqué. Chaque barillet doit tourner dans le sens horaire, comme celui du centre.') : L('Le second barillet est relié au premier dans le mauvais sens : tout est bloqué. Il doit tourner dans le sens horaire, comme le premier.'), cls: 'bad' };
+  if (an.jam && an.ratio) return { text: L('Le rouage se contredit : une roue devrait tourner à deux vitesses (entourées de rouge). Une sortie du pont ne doit pas rester reliée à l’entrée : enlevez la roue qui fait le lien.'), cls: 'bad' };
   if (an.jam) return { text: L('Le mouvement est bloqué : trois roues qui se touchent en triangle ne peuvent pas tourner. Déplacez l’une des roues entourées de rouge.'), cls: 'bad' };
   if (an.moonWrong) return { text: L('La lune tourne à l’envers. Placez-la là où les roues tournent dans le sens horaire, comme le barillet.'), cls: 'warn' };
   if (S.cal) {
@@ -3739,8 +4081,11 @@ function hintNow() {
   if (S.settings.hints) {
     if (!an.gears && !UI.hand && !S.tiroir.g.some(x => x)) return { text: S.tics >= gearCost(S, 0) ? L('Achetez une roue de laiton dans « Roues et pierres ».') : L('Le barillet attend ses premières roues.'), cls: '' };
     if (!an.gears && UI.hand) return { text: L('Posez la roue sur un pivot qui touche le barillet, au centre de la platine.'), cls: '' };
+    if (UI.hand && UI.hand.k === 'G') return { text: L('La grande roue se pose sur un axe : une roue qui tourne, ou le barillet. Ses trois sorties sont les pivots à roue à deux pas en ligne ; ses trois vis prennent les trous entre elles.'), cls: '' };
+    if (UI.hand && UI.hand.k === 'p') return { text: L('Le pignon se pose sur une roue à deux pas d’une grande roue, en ligne : elle tournera trois fois plus vite. Isolez-la du reste du rouage : enlevez la roue intermédiaire.'), cls: '' };
     if (UI.hand && UI.hand.k === 'r') return { text: L`Un rubis se pose sur un pivot libre : chaque roue qui le touche produit ${RB()} % de plus.`, cls: '' };
     if (UI.hand) return { text: L('Les pivots verts font tourner la roue, les rouges bloqueraient le mouvement. Échap ou clic droit pour la reposer.'), cls: '' };
+    if (pontOpen(S) && !an.ponts && !grandesN(S) && !S.seen.pontHint && S.hours < PONT_HEURE + 2) return { text: L('Les ponts sont ouverts : une grande roue (48 dents) triple la vitesse des roues qu’elle entraîne par ses pignons. Voyez « Roues et pierres ».'), cls: '' };
     if (an.idle && !S.seen.idleOk) return { text: L('Une roue qui ne touche pas le rouage reste immobile : glissez-la contre une roue qui tourne.'), cls: '' };
     if (an.turning && !S.seen.wound) return { text: L`Maintenez la couronne, ou la touche ${nomTouche(touche('remonter'))} : le ressort se tend et tout tourne plus vite.`, cls: '' };
     if (S.hours >= 4 && !S.seen.revHint && S.revisions === 0 && revGain(S) >= 5) return { text: L('Une révision rapporterait des ressorts d’or : voyez la colonne de droite.'), cls: '' };
@@ -3785,6 +4130,19 @@ function renderShop() {
       const vv = m.v * Math.pow(K.tailleMul, S.up['taille' + r.m]); r.sb.textContent = L`${fmt(vv)} ${tw(vv)} / s de base · ${placed} ${plural(placed, L('posée'), L('posées'))}`;
       const [t, none] = placeGain(G.g[r.m], 'la ferait tourner'); setGain(r, t, none);
       r.bt.innerHTML = L`${fmt(c)}<small>tics</small>`; r.bt.classList.toggle('can', can); r.bt.title = can ? (r.keyN <= 9 ? L('Acheter (touche ') + r.keyN + ')' : L('Acheter')) : L`Il manque ${fmt(c - S.tics)} tics`;
+    } else if (r.kind === 'P') {
+      const kind = r.pk, open = pontOpen(S);
+      r.row.classList.toggle('locked', !open); r.bt.hidden = !open; r.lk.hidden = open;
+      r.nw.hidden = !open || seenRow(r.id);
+      if (!open) { r.lk.textContent = L('Heure ') + HEURES[PONT_HEURE - 1].n; r.sb.textContent = kind === 'G' ? L('48 dents : triple la vitesse de ses pignons') : L('Relie une grande roue à la roue du dessous'); setGain(r, '', true); continue; }
+      const c = pontCost(S, kind), can = S.tics >= c, full = kind === 'G' && grandesN(S) >= grandesMax(S);
+      r.sb.textContent = kind === 'G' ? L`48 dents · ${grandesN(S)} / ${grandesMax(S)} · ses pignons tournent ×3` : L`16 dents · ${S.ownedPont.p} ${plural(S.ownedPont.p, L('acheté'), L('achetés'))}`;
+      const opt = G.P && G.P[kind];
+      if (an.jam) setGain(r, L('Débloquez d’abord le mouvement'), true);
+      else if (full) setGain(r, grandesMax(S) >= 5 ? L('Cinq grandes roues au plus') : L`Une de plus à l’heure ${HEURES[Math.min(11, PONT_HEURE - 1 + 2 * grandesMax(S))].n}`, true);
+      else if (opt) setGain(r, L`→ +${fmt(opt.d)} / s au meilleur axe`, false);
+      else setGain(r, kind === 'G' ? L('Aucun axe avec une sortie à isoler') : L('Aucune sortie libre sur une grande roue'), true);
+      r.bt.hidden = full; r.bt.innerHTML = L`${fmt(c)}<small>tics</small>`; r.bt.classList.toggle('can', can); r.bt.title = can ? L('Acheter') : L`Il manque ${fmt(c - S.tics)} tics`;
     } else {
       const open = rubisOpen(S);
       r.row.classList.toggle('locked', !open); r.bt.hidden = !open; r.lk.hidden = open;
@@ -4599,6 +4957,9 @@ const ACH = [
   { id: 'roues_50', nom: L('Cinquante roues'), desc: L('Cinquante roues entraînées en même temps.'), t: (S, an) => turnN(an) >= 50 },
   { id: 'rubis_12', nom: L('Douze rubis'), desc: L('Douze rubis sertis sur la platine.'), t: S => Object.values(S.board).filter(p => p.k === 'r').length >= 12 },
   { id: 'metaux_5', nom: L('Les cinq métaux'), desc: L('Laiton, cuivre, acier, argent et or tournent ensemble.'), t: (S, an) => an.metals >= 5 },
+  { id: 'pont_1', nom: L('Le premier pont'), desc: L('Une grande roue entraîne un pignon : des roues tournent trois fois plus vite.'), t: (S, an) => an.maxE >= 1 },
+  { id: 'pont_9', nom: L('Deux étages'), desc: L('Des roues neuf fois plus rapides que le barillet.'), t: (S, an) => an.maxE >= 2 },
+  { id: 'pont_27', nom: L('Le train de rouage'), desc: L('Vingt-sept fois la vitesse du barillet : du barillet à l’échappement, comme dans une vraie montre.'), t: (S, an) => an.maxE >= 3 },
   { id: 'metaux_8', nom: 'L’alchimiste', desc: L('Huit métaux différents tournent ensemble.'), t: (S, an) => an.metals >= 8 },
   { id: 'platine_pleine', nom: L('Pas un pivot de libre'), desc: L('Toute la platine est occupée, et tout tourne.'), t: (S, an) => !an.jam && an.gears > 0 && plateFull(S) },
   { id: 'pleine_lune_20', nom: L('Nuit de pleine lune'), desc: L('Une pleine lune avec vingt roues qui tournent.'), t: (S, an) => an.moon && moonFull(S) && turnN(an) >= 20 },
@@ -4640,7 +5001,8 @@ const ACH_IC = { heure_1: ['num', 'I'], heure_3: ['num', 'III'], heure_6: ['moon
   reparation_1: ['clock'], trois_etoiles_10: ['stars', '10'], reparations_50: ['clock', '50'], reparations_180: ['clock', '180'], etoiles_toutes: ['stars', '540'],
   outil_1: ['key'], outils_tous: ['key', '6'], rodage_5: ['pivot', '5'], rodage_12: ['pivot', '12'], jalons_tous: ['dial'],
   calibre_1er: ['watch'], calibres_4: ['watch', '4'], calibres_tous: ['watch', '8'], poincons_40: ['seal', '40'],
-  temps_24h: ['hourglass', '24 h'], temps_7j: ['hourglass', '7 j'], temps_30j: ['hourglass', '30 j'], absence_12h: ['hourglass', 'zz'], compagnon: ['window'] };
+  temps_24h: ['hourglass', '24 h'], temps_7j: ['hourglass', '7 j'], temps_30j: ['hourglass', '30 j'], absence_12h: ['hourglass', 'zz'], compagnon: ['window'],
+  pont_1: ['pont'], pont_9: ['pont', '×9'], pont_27: ['pont', '×27'] };
 function achIcon(id, hidden) {
   const [s, t] = hidden ? ['hidden'] : (ACH_IC[id] || ['num', '?']);
   const G = '#f3d999', g2 = '#d8b05a', ink = '#efe8d6', dark = '#1a3631', P = (r, a) => `${(24 + r * Math.cos(a)).toFixed(1)} ${(24 + r * Math.sin(a)).toFixed(1)}`;
@@ -4652,7 +5014,8 @@ function achIcon(id, hidden) {
     case 'moon': sym = t ? `<circle cx="24" cy="24" r="10.5" fill="${G}"/><circle cx="20.5" cy="20.5" r="1.6" fill="${g2}"/><circle cx="27" cy="26" r="2.2" fill="${g2}"/>` : `<circle cx="24" cy="24" r="10.5" fill="${G}"/><circle cx="28.5" cy="20.5" r="9.2" fill="${dark}"/>`; break;
     case 'crown': sym = `<circle cx="24" cy="24" r="10" fill="none" stroke="${G}" stroke-width="3.2" stroke-dasharray="2.3 1.7"/><circle cx="24" cy="24" r="4.2" fill="${G}"/>`; break;
     case 'jam': sym = `<circle cx="24" cy="16" r="4.5" fill="${g2}"/><circle cx="17" cy="28" r="4.5" fill="${g2}"/><circle cx="31" cy="28" r="4.5" fill="${g2}"/><path d="M20 20l8 8M28 20l-8 8" stroke="#ee6461" stroke-width="2.6" stroke-linecap="round"/>`; break;
-    case 'ruby': sym = `<polygon points="24,12.5 33.5,21.5 24,35.5 14.5,21.5" fill="#d0234b" stroke="#ffb1c3" stroke-width="1"/><path d="M14.5 21.5h19M24 12.5l-4 9 4 14 4-14z" fill="none" stroke="rgba(255,200,215,.55)" stroke-width=".8"/>`; break;
+    case 'pont': sym = `<path d="${gear(10.5, 12)}" fill="${G}" transform="translate(-4.5 -3.5)"/><circle cx="19.5" cy="20.5" r="3" fill="${dark}" stroke="${g2}" stroke-width="1"/><path d="${gear(5.2, 7)}" fill="${g2}" transform="translate(10 8)"/><circle cx="34" cy="32" r="1.6" fill="${dark}"/>`; break;
+    case 'ruby': sym =`<polygon points="24,12.5 33.5,21.5 24,35.5 14.5,21.5" fill="#d0234b" stroke="#ffb1c3" stroke-width="1"/><path d="M14.5 21.5h19M24 12.5l-4 9 4 14 4-14z" fill="none" stroke="rgba(255,200,215,.55)" stroke-width=".8"/>`; break;
     case 'metals': sym = Array.from({ length: t }, (_, i) => { const a = -Math.PI / 2 + i * TAU / t, [x, y] = P(10.5, a).split(' '); return `<circle cx="${x}" cy="${y}" r="${t > 6 ? 3.4 : 4.2}" fill="${METALS[i].pal.mid}" stroke="${METALS[i].pal.lo}" stroke-width=".8"/>`; }).join(''); break;
     case 'plate': sym = `<circle cx="24" cy="24" r="13" fill="none" stroke="${g2}" stroke-width="1"/>` + [[24, 24], ...DIRS.map(([q, r]) => [24 + 7 * (q + r / 2), 24 + 7 * (SQ3 / 2) * r])].map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${G}"/>`).join(''); break;
     case 'bell': sym = `<path d="M24 12.5c-5.5 0-8 4.5-8 10v6l-3 3.5h22l-3-3.5v-6c0-5.5-2.5-10-8-10z" fill="${G}"/><circle cx="24" cy="35.5" r="2.6" fill="${g2}"/><circle cx="24" cy="11.5" r="1.6" fill="${G}"/>`; break;
@@ -4760,6 +5123,7 @@ function openHelp() {
       <li>Au <b>comptoir</b>, des clients passent commande et des pendules arrivent en <b>réparation</b>. Chaque réussite rapporte de la <b>réputation</b>, qui ouvre les outils de l’<b>atelier</b>. Les pendules réparées rejoignent le <b>mur des pendules</b>, où elles donnent l’heure. Au-delà de la quarantième, certaines pendules ont une règle de plus : le <b>miroir</b> (chaque roue a sa jumelle à l’opposé), la <b>chaîne</b> (aucune roue ne touche plus de deux pièces qui tournent) ou l’<b>équilibre</b> (autant de roues dans chaque sens).</li>
       <li>Les <b>pivots se rodent</b> à force de tourner, même quand le jeu tourne en fond. Le rodage et les gravures restent après une révision.</li>
       <li>Le <b>livre de l’atelier</b> (la médaille, en haut) garde vos succès et le registre de la partie.</li>
+      <li>Dès l’heure IV, les <b>ponts</b> : une <b>grande roue</b> (48 dents) se pose sur un axe, une roue qui tourne. Le pont tient les pivots des deux côtés : <b>l’axe et ses six voisines produisent le double</b>. Ses <b>pignons</b>, posés sur les pivots à roue à deux pas en ligne, tournent trois fois plus vite et entraînent la roue du dessous : une roue produit en proportion de sa vitesse (×3, ×9, ×27 d’un pont à l’autre). Une sortie encore reliée à l’entrée contredit le rouage et bloque tout : isolez-la. Les trois vis du pont prennent les trous entre les sorties.</li>
       ${S.hours >= 12 ? L('<li>Après la Grande Horloge, le <b>cabinet des calibres</b> propose huit mouvements à monter, chacun avec sa platine et sa règle. Chaque calibre se monte en 10 étapes ; chaque étape donne un <b>poinçon</b> (+30 % de production pour toujours) et ajoute une pièce à sa montre.</li>') : ''}
       <li><b>Jeu ouvert, même en arrière-plan</b> : le mouvement tourne à pleine vitesse. <b>Jeu fermé</b> : il continue à moitié de sa vitesse, pendant 12 h au plus, et à pleine vitesse une fois la <b>réserve de marche</b> obtenue (heure XI). Les pivots ne se rodent que jeu ouvert.</li>
     </ul>
@@ -4911,7 +5275,7 @@ function openEnd() {
 // le premier lancement : on pose le décor en trois phrases, le reste s’apprend en jouant
 /* ---- Le test public (porte 1 de la redteam du 1er décembre 2026) : relevés dans le stockage local, deux boutons de courriel, aucun serveur ni compte.
    Mesures du brief : retour le lendemain et à J3 (jours distincts joués), heure III atteinte (heure maximale), intention d'être prévenu (le courriel). ---- */
-const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.33';
+const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.34';
 function ptLire() { try { return JSON.parse(localStorage.getItem(PT_KEY) || 'null') || { first: null, days: [], maxHour: 0, time: 0 }; } catch (e) { return { first: null, days: [], maxHour: 0, time: 0 }; } }
 function ptNoter() {
   if (!TESTPUB) return;
@@ -4945,7 +5309,7 @@ function openPlaytest() {
     <p>Deux façons d’aider, chacune ouvre un courriel déjà rédigé que vous relisez avant de l’envoyer :</p>
     <div class="acts" style="flex-direction:column;align-items:stretch;gap:8px">
       <a class="btn main" href="${ptMail(L('L’Horloger : prévenez-moi à la sortie sur Steam'), L('Je veux être prévenu(e) à la sortie de L’Horloger sur Steam.'))}">Prévenez-moi à la sortie sur Steam</a>
-      <a class="btn" href="${ptMail(L('L’Horloger : mon avis après le test'), L('Voici mon avis après avoir joué à la version de test.'))}">Envoyer mon avis et mes chiffres</a>
+      <a class="btn" href="${ptMail(L('L’Horloger : mon avis après le test'), L('Voici mon avis après avoir joué à la version de test. (Si vous avez atteint l’heure IV : les ponts, compris ou pas ?)'))}">Envoyer mon avis et mes chiffres</a>
     </div>
     <p class="muted">Ce que le courriel contient : ${ptLignes().join(' · ')}</p>
     <div class="acts"><button type="button" class="btn" data-close>Fermer</button></div>`, b => b.querySelector('[data-close]').addEventListener('click', closeDlg));
@@ -5169,8 +5533,8 @@ function boot(data) {
   if (window.horlogerHote && window.horlogerHote.reglages && window.horlogerHote.reglages.sansBordure) document.body.classList.add('sans-bordure');
   // sur Steam (la coque, hors développement), décision de PT prime du 29/11 : son activé à 35 %, tic-tac coupé, une seule fois par partie ; la maquette web reste muette
   if (!DEV && S.settings.muteDefault !== 3) { S.settings.mute = false; S.settings.vol = 0.35; S.settings.tictac = false; S.settings.muteDefault = 3; setVolume(); renderSoundBtn(); save(); }
-  if (DEV && S.seen.news !== 'cb3' && S.lifeTotal > 0 && !fresh) $('news').hidden = false;
-  $('newsOk').addEventListener('click', () => { S.seen.news = 'cb3'; $('news').hidden = true; save(); });
+  if (DEV && S.seen.news !== 'cb4' && S.lifeTotal > 0 && !fresh) $('news').hidden = false;
+  $('newsOk').addEventListener('click', () => { S.seen.news = 'cb4'; $('news').hidden = true; save(); });
   // les essais de capsules Steam, en galerie
   $('btnCaps').addEventListener('click', () => {
     dlg.classList.add('wide');
@@ -5187,6 +5551,7 @@ function boot(data) {
     S.seen.rows = { g0: true, 'up:huile': true };
     METALS.forEach((m, i) => { if (metalOpen(S, i)) { S.seen.rows['g' + i] = true; S.seen.rows['up:taille' + i] = S.hours > m.heure; } });
     if (rubisOpen(S)) S.seen.rows.r = true;
+    if (pontOpen(S)) { S.seen.rows.PG = true; S.seen.rows.Pp = true; }
     if (S.hours >= 2) S.seen.rows['up:ressort'] = true;
     if (S.hours >= 4) S.seen.rows['up:echap'] = true;
   }
