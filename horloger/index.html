@@ -4112,7 +4112,7 @@ function renderShop() {
   const placeGain = (list, what) => {
     const best = list && list[0];
     if (an.jam) return [L('Débloquez d’abord le mouvement'), true];
-    if (what === 'la ferait tourner' && capBlocks(S, '', { k: 'g' })) return [L`Extra-plat : ${capOf(S)} roues au plus, posez-la à la place d’une roue moins utile`, true];
+    if (what === L('la ferait tourner') && capBlocks(S, '', { k: 'g' })) return [L`Extra-plat : ${capOf(S)} roues au plus, posez-la à la place d’une roue moins utile`, true];
     if (best) return [L`→ +${fmt(best[1] * gm)} / s au meilleur pivot`, false];
     return [freeCells ? L`Aucun pivot libre ne ${what}` : L('Platine pleine : remplacez une pièce moins utile'), true];
   };
@@ -4129,7 +4129,7 @@ function renderShop() {
       const c = gearCost(S, r.m), can = S.tics >= c;
       const placed = Object.values(S.board).filter(p => p.k === 'g' && p.m === r.m).length;
       const vv = m.v * Math.pow(K.tailleMul, S.up['taille' + r.m]); r.sb.textContent = L`${fmt(vv)} ${tw(vv)} / s de base · ${placed} ${plural(placed, L('posée'), L('posées'))}`;
-      const [t, none] = placeGain(G.g[r.m], 'la ferait tourner'); setGain(r, t, none);
+      const [t, none] = placeGain(G.g[r.m], L('la ferait tourner')); setGain(r, t, none);
       r.bt.innerHTML = L`${fmt(c)}<small>tics</small>`; r.bt.classList.toggle('can', can); r.bt.title = can ? (r.keyN <= 9 ? L('Acheter (touche ') + r.keyN + ')' : L('Acheter')) : L`Il manque ${fmt(c - S.tics)} tics`;
     } else if (r.kind === 'P') {
       const kind = r.pk, open = pontOpen(S);
@@ -5276,7 +5276,7 @@ function openEnd() {
 // le premier lancement : on pose le décor en trois phrases, le reste s’apprend en jouant
 /* ---- Le test public (porte 1 de la redteam du 1er décembre 2026) : relevés dans le stockage local, deux boutons de courriel, aucun serveur ni compte.
    Mesures du brief : retour le lendemain et à J3 (jours distincts joués), heure III atteinte (heure maximale), intention d'être prévenu (le courriel). ---- */
-const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.35';
+const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.36';
 function ptLire() { try { return JSON.parse(localStorage.getItem(PT_KEY) || 'null') || { first: null, days: [], maxHour: 0, time: 0 }; } catch (e) { return { first: null, days: [], maxHour: 0, time: 0 }; } }
 function ptNoter() {
   if (!TESTPUB) return;
