@@ -754,7 +754,7 @@ dialog.wide .cap { max-height: 78vh; cursor: default; }
 <div id="toasts" aria-live="polite"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="achGold" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fff3c8"/><stop offset=".45" stop-color="#ddb662"/><stop offset="1" stop-color="#8a6a24"/></radialGradient></defs></svg>
 
-<script>window.HORLOGER_MODE = 'public test';</script>
+<script>window.HORLOGER_MODE = 'public test'; window.HORLOGER_DEMO = true;</script>
 <script src="lang/en.js"></script>
 <script>
 (() => {
@@ -926,8 +926,9 @@ const COMPS = {
 const WIND_RATE = 0.7, DECAY_TIME = 30;
 const MOON_CYCLE = 60, MOON_FULL = 15, MOON_MULT = 3;
 const CAR_DELAY = 45, CAR_BURST = 30, JAQ_DELAY = 4, JAQ_SHARE = 0.6;
-// Démo (Next Fest) : la page ouverte avec « ?demo » s’arrête à l’heure IV ; sans effet autrement. Le vrai interrupteur viendra avec le build.
-const DEMO = /[?&]demo(?=&|$)/.test(location.search), DEMO_HOURS = 4;
+// Démo : la page ouverte avec « ?demo », ou posée avec window.HORLOGER_DEMO = true (version web publique, depuis le 02/12/2026),
+// s’arrête à l’heure IV (heure IV comprise : les ponts et la révision y sont) ; sans effet autrement.
+const DEMO = window.HORLOGER_DEMO === true || /[?&]demo(?=&|$)/.test(location.search), DEMO_HOURS = 4;
 /* Le mode de la page hors coque (test public du 1er décembre 2026, porte 1 de la redteam) : le dossier web-test/ pose window.HORLOGER_MODE = 'public test'.
    PUBLIC : habillage de production dans un navigateur (sans les outils de maquette, son par défaut Steam) ; TESTPUB : le panneau « Test public » et ses relevés locaux. */
 const MODE_HOTE = String(window.HORLOGER_MODE || '');
@@ -5275,7 +5276,7 @@ function openEnd() {
 // le premier lancement : on pose le décor en trois phrases, le reste s’apprend en jouant
 /* ---- Le test public (porte 1 de la redteam du 1er décembre 2026) : relevés dans le stockage local, deux boutons de courriel, aucun serveur ni compte.
    Mesures du brief : retour le lendemain et à J3 (jours distincts joués), heure III atteinte (heure maximale), intention d'être prévenu (le courriel). ---- */
-const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.34';
+const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.35';
 function ptLire() { try { return JSON.parse(localStorage.getItem(PT_KEY) || 'null') || { first: null, days: [], maxHour: 0, time: 0 }; } catch (e) { return { first: null, days: [], maxHour: 0, time: 0 }; } }
 function ptNoter() {
   if (!TESTPUB) return;
@@ -5337,8 +5338,8 @@ function openDemoEnd() {
   if (!DEMO || S.seen.demoEnd) return; S.seen.demoEnd = true;
   openDlg(L`<h3>La démo s’arrête ici</h3>
     <p>La Grande Horloge a sonné l’heure ${HEURES[DEMO_HOURS - 1].n}. Votre mouvement continue de tourner, et vous pouvez encore livrer les commandes ouvertes et réparer les pendules arrivées.</p>
-    <p>Dans le jeu complet : les heures ${HEURES[DEMO_HOURS].n} à XII et leurs complications, la révision, les six outils de l’atelier, le mur des 180 pendules, puis le cabinet des neuf calibres, pour des semaines de jeu en fond.</p>
-    <p class="muted">Votre partie sera reprise telle quelle dans le jeu complet.</p>
+    <p>Dans le jeu complet : les heures ${HEURES[DEMO_HOURS].n} à XII et leurs complications (la lune, le carillon, le tourbillon, le planétaire), les roues d’acier, d’argent et d’or, le mur des 180 pendules, puis le cabinet des neuf calibres, pour des semaines de jeu en fond.</p>
+    <p class="muted">Votre partie se reprendra telle quelle dans le jeu complet (Réglages, « Copier la sauvegarde »).</p>
     <div class="acts"><button type="button" class="btn main" data-close>Continuer à jouer</button></div>`, b => b.querySelector('[data-close]').addEventListener('click', () => { closeDlg(); save(); }));
 }
 function openLivre() {
