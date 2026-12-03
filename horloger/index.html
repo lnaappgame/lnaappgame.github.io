@@ -912,7 +912,7 @@ const JALONS = [
 const jalonOn = (S, j) => S.hours > j.h || (S.hours === j.h && hourFracLog(S) >= j.f);
 const COMPS = {
   echappement: { nom: L('L’échappement'), court: L('Échappement'), pal: METALS[2].pal,
-    desc: L('Tant qu’il est entraîné, il remonte le ressort tout seul jusqu’à la tension minimale.') },
+    desc: L('Il ne produit pas de tics lui-même. Posé contre une roue qui tourne, il garde le ressort tendu (30 % au moins, davantage avec son réglage), même quand vous ne remontez plus.') },
   lune:        { nom: L('La lune'), court: L('Lune'), pal: METALS[4].pal, sens: 1,
     desc: L('Toutes les 60 s, la pleine lune triple la production pendant 15 s. Elle doit tourner dans le sens horaire, comme le barillet.') },
   carillon:    { nom: L('Le carillon'), court: L('Carillon'), pal: METALS[1].pal,
@@ -3689,6 +3689,7 @@ function showTip(e, k) {
     } else {
       const c = COMPS[p.id]; html = `<b>${c.nom}</b><br><span class="t-sub">${c.desc}</span>`;
       if (!inf.on) html += L('<br><span class="t-bad">Immobile : elle doit toucher le rouage.</span>');
+      else if (p.id === 'echappement') html += L`<br><span class="t-ok">Entraîné : il garde le ressort tendu à ${Math.round(echapFloor(S) * 100)} % au moins.</span>`;   // v4.38 : un joueur d’itch.io le croyait en panne
       else if (p.id === 'lune' && inf.dir !== 1) html += L('<br><span class="t-warn">Elle tourne à l’envers : aucun effet.</span>');
       else if (p.id === 'lune') html += `<br>${moonFull(S) ? L('Pleine lune : ×3') : L('Prochaine pleine lune dans ') + fmtT(MOON_CYCLE - MOON_FULL - S.t.moon)}`;
       else if (p.id === 'carillon') html += `<br>${S.carReady ? L('<span class="t-ok">Prêt : cliquez pour sonner.</span>') : L('Prêt dans ') + fmtT(CAR_DELAY - S.t.car)}`;
@@ -4195,7 +4196,9 @@ function renderTop() {
   $('tmult').textContent = fmtM(tensionMult(S));
   $('tfill').style.width = (S.tension * 100).toFixed(1) + '%';
   const fl = an.echap ? echapFloor(S) : 0; const fe = $('tfloor'); fe.hidden = !an.echap; fe.style.left = L`calc(${(fl * 100).toFixed(1)}% - 1.5px)`;
-  $('tsub').textContent = an.echap ? (fl >= 1 ? L('L’échappement garde le ressort tendu au maximum') : L`L’échappement garde au moins ${Math.round(fl * 100)} % · maintenir la couronne pour plus`) : L`Maintenir la couronne ou la touche ${nomTouche(touche('remonter'))} pour remonter`;
+  $('tsub').textContent = an.echap ? (fl >= 1 ? L('L’échappement garde le ressort tendu au maximum') : L`L’échappement garde au moins ${Math.round(fl * 100)} % · maintenir la couronne pour plus`)
+    : !S.cal && compOnBoard(S, 'echappement') ? L('L’échappement est à l’arrêt : posez-le contre une roue qui tourne')   // v4.38 : posé mais pas entraîné
+    : L`Maintenir la couronne ou la touche ${nomTouche(touche('remonter'))} pour remonter`;
   // la Grande Horloge, ou la montre du calibre en cours
   const C = calOf(S);
   if ($('dial').hasAttribute('hidden') !== !!C) { $('dial').toggleAttribute('hidden', !!C); $('calWatch').toggleAttribute('hidden', !C); }
@@ -5091,7 +5094,8 @@ function handleEvents(ev) {
       notifierHote(L`La Grande Horloge sonne l’heure ${HEURES[e.h - 1].n} · ${HEURES[e.h - 1].titre}. ${HEURES[e.h - 1].gain}.`, 'heure');
       if (DEMO && e.h >= DEMO_HOURS) setTimeout(openDemoEnd, 1800);
       const H = HEURES[e.h - 1];
-      if (H.comp) toast(L`${COMPS[H.comp].nom} vous attend dans la réserve : posez-la sur la platine.`);
+      if (H.comp === 'echappement') toast(L('L’échappement vous attend dans la réserve : posez-le contre une roue qui tourne. Il ne produit pas de tics, il garde le ressort tendu.'));
+      else if (H.comp) toast(L`${COMPS[H.comp].nom} vous attend dans la réserve : posez-la sur la platine.`);
       if (H.ring) toast(L('La platine s’agrandit : une nouvelle couronne de pivots est percée.'));
       if (eraOf(S) !== UI.lastEra) { UI.lastEra = eraOf(S); applyEra(); }
       refreshAll();
@@ -5276,7 +5280,7 @@ function openEnd() {
 // le premier lancement : on pose le décor en trois phrases, le reste s’apprend en jouant
 /* ---- Le test public (porte 1 de la redteam du 1er décembre 2026) : relevés dans le stockage local, deux boutons de courriel, aucun serveur ni compte.
    Mesures du brief : retour le lendemain et à J3 (jours distincts joués), heure III atteinte (heure maximale), intention d'être prévenu (le courriel). ---- */
-const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.37';
+const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.38';
 /* ---- Le compteur anonyme de la démo en ligne (GoatCounter, « ajoute le compteur » de Damien le 3 décembre 2026) : ni cookie, ni identifiant, ni script tiers,
    une simple image demandée à GoatCounter, qui ne garde ni l'adresse IP ni le navigateur. Seulement sur le site du studio et sur itch.io, en https, hors « Do Not Track » / GPC.
    Une visite par chargement (GoatCounter regroupe les rechargements, et la page d'où l'on vient dit Reddit, Discord ou itch.io), puis chaque étape une seule fois par navigateur :
