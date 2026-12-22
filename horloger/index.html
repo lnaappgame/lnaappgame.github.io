@@ -2,10 +2,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Jost:wght@400;500;600;700&display=swap">
 <style>
+/* Polices embarquées (v4.41, 17/12/2026) : Cinzel et Jost, fichiers variables venus de Google Fonts, licence SIL Open Font (polices/OFL-Cinzel.txt, OFL-Jost.txt).
+   Avant, la page les demandait à Google à chaque lancement : hors ligne, le jeu passait en Times New Roman et Segoe UI. Plus aucun appel réseau. */
+@font-face { font-family: "Cinzel"; font-style: normal; font-weight: 400 900; font-display: swap; src: url(polices/cinzel-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Cinzel"; font-style: normal; font-weight: 400 900; font-display: swap; src: url(polices/cinzel-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Jost"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(polices/jost-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Jost"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(polices/jost-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 /* L’établi de l’horloger : la platine (canvas) à gauche, la colonne de l’établi à droite ; empilées sur téléphone.
    Un seul look assumé, tiré du métier : tapis d’établi vert, platine rhodiée perlée, dorures, acier bleui, rubis, cadran en émail. */
 :root {
@@ -84,6 +87,12 @@ kbd {
 .tics small { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .rate { font-size: 15px; color: var(--muted); }
 .rate b { font-weight: 600; color: var(--gilt-hi); }
+button.rate { background: none; border: 0; padding: 0; margin: 0; font-family: inherit; cursor: pointer; text-align: left; border-radius: 6px; }
+button.rate:hover b, button.rate:focus-visible b { text-decoration: underline; text-decoration-color: rgba(243, 217, 153, .45); text-underline-offset: 3px; }
+button.rate:focus-visible { outline: 2px solid var(--gilt); outline-offset: 4px; }
+.stats.prod { gap: 6px 18px; margin: 10px 0 12px; }
+.stats.prod small { color: var(--faint); font-size: 12px; margin-left: 6px; }
+.stats.prod span.tot { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; color: var(--gilt-hi); font-weight: 600; }
 .rate .boost { color: var(--gilt-hi); font-weight: 600; margin-left: 6px; }
 .ctrls { display: flex; align-items: center; gap: 8px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--panel); }
@@ -211,6 +220,9 @@ body.sans-bordure header.top button, body.sans-bordure header.top a, body.sans-b
   padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 13px;
 }
 .planbtn:hover { border-color: var(--gilt); }
+.planbtn.rachat { opacity: .62; }
+.planbtn.rachat.can { opacity: 1; border-color: var(--gilt); color: var(--gilt-hi); }
+.planbtn[hidden] { display: none; }
 
 .rows { display: flex; flex-direction: column; gap: 4px; }
 .row {
@@ -263,6 +275,10 @@ body.sans-bordure header.top button, body.sans-bordure header.top a, body.sans-b
   color: #eef3ff; background: linear-gradient(180deg, #5d82e6, var(--blued) 60%, #2a479b); box-shadow: 0 2px 0 rgba(0,0,0,.35);
 }
 .revbtn[disabled] { opacity: .45; cursor: default; }
+.revbtn.bon { box-shadow: 0 0 0 1px var(--gilt-hi), 0 0 18px -2px rgba(243, 217, 153, .55); }
+.revconseil { margin: 0; font-size: 13px; color: var(--muted); }
+.revconseil:empty { display: none; }
+.revconseil.bon { color: var(--gilt-hi); font-weight: 600; }
 
 /* ---------- onglets, comptoir, atelier ---------- */
 .tabs { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line-soft); }
@@ -553,7 +569,7 @@ dialog.wide .cap { max-height: 78vh; cursor: default; }
     </div>
     <div class="counters">
       <div class="tics"><b id="tics">0</b><small id="ticsWord">tics</small></div>
-      <div class="rate"><b id="rate">0</b> <span id="rateWord">tics</span> / s<span class="boost" id="boost"></span><span class="delta" id="delta" aria-live="polite"></span></div>
+      <button type="button" class="rate" id="btnProd" title="Le détail de la production"><b id="rate">0</b> <span id="rateWord">tics</span> / s<span class="boost" id="boost"></span><span class="delta" id="delta" aria-live="polite"></span></button>
     </div>
     <div class="ctrls">
       <div class="seg" role="group" aria-label="Vitesse du jeu">
@@ -674,9 +690,10 @@ dialog.wide .cap { max-height: 78vh; cursor: default; }
       <div class="vitrine" id="vitrine"></div>
     </section>
     <section class="sec" data-tab="etabli">
-      <h2>Réserve <span class="aside" id="resAside"></span></h2>
+      <h2>Tiroir <span class="aside" id="resAside"></span></h2>
       <div class="chips" id="tiroir"></div>
       <button type="button" class="planbtn" id="btnPlan" hidden>Remonter selon le dernier plan</button>
+      <button type="button" class="planbtn rachat" id="btnRachat" hidden></button>
     </section>
     <section class="sec" data-tab="etabli">
       <h2>Roues et pierres</h2>
@@ -691,6 +708,7 @@ dialog.wide .cap { max-height: 78vh; cursor: default; }
       <div class="rev">
         <div class="springs"><b id="springs">0</b><span>ressorts d’or</span></div>
         <p id="revInfo"></p>
+        <p id="revConseil" class="revconseil"></p>
         <button type="button" class="revbtn" id="btnRev">Réviser le mouvement</button>
       </div>
     </section>
@@ -782,15 +800,19 @@ const LANG = (() => {
 const LOCALE = LANG === 'fr' ? 'fr-FR' : 'en-US';
 const TRAD = (LANG !== 'fr' && window['TRAD_' + LANG.toUpperCase()]) || null;
 const L_MANQUANTES = new Set();   // les clés sans traduction rencontrées (lecture : __horloger.langue())
+// v4.42 (22/12) : la typographie française. Aucune clé n’avait d’espace insécable : à 1 280 × 800, treize « % », « : » ou « « » se retrouvaient seuls
+// en début ou en fin de ligne (relecture des textes). L’espace devant « : % » » devient insécable, fine devant « ; ? ! », et de même après « « » et « N° ».
+// Seulement en français, seulement sur ce qui passe par L ; les clés de la table ne changent pas.
+const typoFr = LANG === 'fr' ? t => typeof t === 'string' ? t.replace(/ ([:%»])/g, ' $1').replace(/ ([;?!])/g, ' $1').replace(/« /g, '« ').replace(/N° /g, 'N° ') : t : t => t;
 function L(s, ...v) {
   if (Array.isArray(s)) {   // gabarit étiqueté : la clé est faite des morceaux bruts joints par {0}, {1}, … ; la traduction peut changer leur ordre
     const raw = s.raw; const cle = raw.length === 1 ? raw[0] : raw.map((c, i) => i < raw.length - 1 ? c + '{' + i + '}' : c).join('');
     const t = TRAD && TRAD[cle];
     if (t) return t.replace(/\{(\d+)\}/g, (_, i) => v[+i]);
     if (TRAD) L_MANQUANTES.add(cle);
-    return s.reduce((acc, c, i) => acc + c + (i < v.length ? v[i] : ''), '');
+    return typoFr(s.reduce((acc, c, i) => acc + c + (i < v.length ? v[i] : ''), ''));
   }
-  if (!TRAD) return s;
+  if (!TRAD) return typoFr(s);
   const t = TRAD[s]; if (t) return t;
   L_MANQUANTES.add(s); return s;
 }
@@ -819,23 +841,36 @@ function cellsWithin(R) { const o = []; for (let q = -R; q <= R; q++) for (let r
 const SCREWS = new Set(['2,1', '-3,2', '1,-3', '4,-2', '-2,-2', '-1,4']);   // vis de pont : pivots condamnés des couronnes 3 et 4
 
 const NNBSP = ' ';
-const UNITS = [[1e3, 'k'], [1e6, 'M'], [1e9, 'Md'], [1e12, 'Bn'], [1e15, 'Bd'], [1e18, 'Tn'], [1e21, 'Td'], [1e24, 'Qn'], [1e27, 'Qd'], [1e30, 'Sx'], [1e33, 'Sxd']];
+// Abréviations des grands nombres. Français : l’échelle longue (million, milliard, billion, billiard…) ; anglais : l’usage des jeux du genre (K, M, B, T, Qa, Qi…).
+// 22/12 (v4.42) : l’anglais affichait les abréviations françaises (« Bn » pour 10¹², qu’un anglophone lit 10⁹), et « Sx », « Sxd » nommaient à tort 10³⁰ et 10³³
+// (quintillion et quintilliard). La légende est dans l’Aide ; le réglage « Grands nombres » propose aussi l’écriture scientifique ou ingénieur.
+const UNITS = LANG === 'fr'
+  ? [[1e3, 'k'], [1e6, 'M'], [1e9, 'Md'], [1e12, 'Bn'], [1e15, 'Bd'], [1e18, 'Tn'], [1e21, 'Td'], [1e24, 'Qn'], [1e27, 'Qd'], [1e30, 'Qi'], [1e33, 'Qid']]
+  : [[1e3, 'K'], [1e6, 'M'], [1e9, 'B'], [1e12, 'T'], [1e15, 'Qa'], [1e18, 'Qi'], [1e21, 'Sx'], [1e24, 'Sp'], [1e27, 'Oc'], [1e30, 'No'], [1e33, 'Dc']];
+let NOTATION = 'lettres';   // réglage « Grands nombres » (settings.notation, posé par applyNotation) : lettres, sci (1,23 × 10¹⁶) ou ing (12,3 × 10¹⁵)
+const EXPO = e => String(e).replace(/[0-9]/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+const DATE_LOC = LANG === 'fr' ? 'fr-FR' : 'en-GB', fDate = t => new Date(t).toLocaleDateString(DATE_LOC, { day: 'numeric', month: 'short', year: 'numeric' });   // v4.42
 const nf = (x, d) => x.toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d });
 function fmt(x) {
   if (!isFinite(x)) return '∞';
   if (x < 0) return '−' + fmt(-x);
   if (x < 10) return nf(Math.floor(x * 10) / 10, x % 1 ? 1 : 0);
   if (x < 1e4) return nf(Math.floor(x), 0);
-  if (x >= 1e36) { const e = Math.floor(Math.log10(x)); return nf(Math.floor(x / 10 ** e * 100) / 100, 2) + ' × 10' + String(e).replace(/[0-9]/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]); }
+  if (x >= 1e36 || (NOTATION !== 'lettres' && x >= 1e6)) {
+    let e = Math.floor(Math.log10(x)); if (x / 10 ** e >= 10) e++; else if (x / 10 ** e < 1) e--;   // log10 peut tomber d’un cran à côté sur une puissance de dix
+    if (NOTATION === 'ing') { const e3 = e - e % 3, v = x / 10 ** e3, d = v < 10 ? 2 : v < 100 ? 1 : 0; return nf(Math.floor(v * 10 ** d) / 10 ** d, d) + ' × 10' + EXPO(e3); }
+    return nf(Math.floor(x / 10 ** e * 100) / 100, 2) + ' × 10' + EXPO(e);
+  }
+  if (NOTATION !== 'lettres') return nf(Math.floor(x), 0);   // de 10 000 à 999 999, en chiffres
   let u = UNITS[0];
   for (const it of UNITS) if (x >= it[0]) u = it;
   const v = x / u[0], d = v < 10 ? 2 : v < 100 ? 1 : 0;
   return nf(Math.floor(v * 10 ** d) / 10 ** d, d) + NNBSP + u[1];
 }
 const fmtM = x => '×' + (x < 10 ? nf(Math.round(x * 100) / 100, x % 1 ? (Math.round(x * 100) % 10 ? 2 : 1) : 0) : fmt(x));
-const fmtT = s => { s = Math.max(0, Math.ceil(s - 0.05)); if (s < 60) return s + ' s'; const m = Math.floor(s / 60); if (m < 60) return m + ' min ' + String(s % 60).padStart(2, '0'); const h = Math.floor(m / 60); if (h < 48) return h + ' h ' + String(m % 60).padStart(2, '0'); return Math.floor(h / 24) + (LANG === 'fr' ? ' j ' : ' d ') + (h % 24) + ' h'; };
-const plural = (n, a, b) => n > 1 ? b : a;
-const tw = x => x < 2 ? L('tic') : L('tics');   // l’unité du jeu : « ticks » en anglais ; les nœuds statiques #ticsWord et #rateWord suivent le même dictionnaire
+const fmtT = s => { s = Math.max(0, Math.ceil(s - 0.05)); if (s < 60) return s + ' s'; const m = Math.floor(s / 60); if (m < 60) return m + ' min ' + String(s % 60).padStart(2, '0') + (LANG === 'fr' ? '' : ' s'); const h = Math.floor(m / 60); if (h < 48) return h + ' h ' + String(m % 60).padStart(2, '0') + (LANG === 'fr' ? '' : ' min'); return Math.floor(h / 24) + (LANG === 'fr' ? ' j ' : ' d ') + (h % 24) + ' h'; };
+const plural = (n, a, b) => (LANG === 'fr' ? n >= 2 : n !== 1) ? b : a;   // v4.42 : en anglais, tout sauf 1 est au pluriel
+const tw = x => (LANG === 'fr' ? x < 2 : fmt(x) === '1') ? L('tic') : L('tics');   // v4.42 : en anglais, « tick » seulement pour 1 affiché   // l’unité du jeu : « ticks » en anglais ; les nœuds statiques #ticsWord et #rateWord suivent le même dictionnaire
 const RB = () => Math.round(K.rubisBonus * 100);
 
 /* =====================================================================
@@ -874,11 +909,16 @@ const K = {
   springBonus: 0.1, revK: 1e5, revPow: 0.4,
   rodBase: 1800, rodStep: 0.12,                  // rodage : 1er niveau après 30 min de rotation, +12 % par niveau
   repBonus: 0.05,                                // réputation : +5 % de production par point
+  filetH: 3.5, filetHeure: 4, filetCal: true,                    // le filet des nouveautés (v4.42) : après l’heure IV, 3 h 30 de jeu ouvert sans rien de neuf font venir une pendule (0 = sans filet)
+  pendFin: 1800,                                 // après le dernier calibre : les pendules qui restent arrivent une par demi-heure de jeu ouvert (v4.42)
+  pendTot: 8, pendPas: 900,                      // pendules du début : dès l’heure II, une par quart d’heure de jeu ouvert, pendTot au plus (0 = comme avant la v4.40)
   // calées au simulateur « journées PC » (1 h active, 7 h en fond, le reste fermé) : heures I-III dans la 1re heure,
   // IV vers 3 h, V au jour 2, VIII au jour 7, XII au jour 20 (jour 28 pour un joueur moins assidu)
   // revérifié sur 3 profils (mixte, surtout en fond, très actif) : jamais plus de ~3 h de jeu ouvert sans rien à faire
   // 1er/12 (v4.34) : V à XII recalées avec les ponts (le robot pose des grandes roues dès IV), mêmes jours d’arrivée qu’avant pour le profil mixte
-  cibles: [1.1e4, 1.2e6, 2.1e7, 1.2e9, 1.1e15, 3.1e17, 1e21, 1.1e22, 4.8e24, 3.4e25, 7.5e27, 1.2e29],
+  // 17/12 (v4.40) : l’heure IV passe de 1,2e9 à 2e8. Avec les pendules du début, elle sonne vers 1 h de jeu au lieu de 2 h 47 (séance active d’1 h),
+  // sans vide de plus de 6 min ; la fin ne bouge pas (heure XII aux jours 17 à 19 selon le profil). Mesure : outils/mesures/v440-choix.js.
+  cibles: [1.1e4, 1.2e6, 2.1e7, 2e8, 1.1e15, 3.1e17, 1e21, 1.1e22, 4.8e24, 3.4e25, 7.5e27, 1.2e29],
 };
 const START_TICS = 15;
 
@@ -928,6 +968,7 @@ const MOON_CYCLE = 60, MOON_FULL = 15, MOON_MULT = 3;
 const CAR_DELAY = 45, CAR_BURST = 30, JAQ_DELAY = 4, JAQ_SHARE = 0.6;
 // Démo : la page ouverte avec « ?demo », ou posée avec window.HORLOGER_DEMO = true (version web publique, depuis le 02/12/2026),
 // s’arrête à l’heure IV (heure IV comprise : les ponts et la révision y sont) ; sans effet autrement.
+const SOURIS = window.matchMedia('(pointer: fine)').matches;   // une souris (ou un pavé tactile) : les textes parlent de la molette
 const DEMO = window.HORLOGER_DEMO === true || /[?&]demo(?=&|$)/.test(location.search), DEMO_HOURS = 4;
 /* Le mode de la page hors coque (test public du 1er décembre 2026, porte 1 de la redteam) : le dossier web-test/ pose window.HORLOGER_MODE = 'public test'.
    PUBLIC : habillage de production dans un navigateur (sans les outils de maquette, son par défaut Steam) ; TESTPUB : le panneau « Test public » et ses relevés locaux. */
@@ -1014,7 +1055,7 @@ const ETAPES = [
   { nom: L('Le cadran'), mon: L('le cadran') },
   { nom: L('Les aiguilles'), mon: L('les aiguilles, qui donnent l’heure qu’il est') },
   { nom: L('La boîte'), mon: L('la boîte et sa couronne') },
-  { nom: L('Le poinçon'), mon: L('le poinçon de l’atelier : le calibre est achevé') },
+  { nom: L('Le poinçon'), mon: L('le poinçon de l’atelier, qui achève le calibre') },
 ];
 const rot60 = ([q, r]) => [-r, q + r];
 const rotN = (c, n) => { for (let i = 0; i < n; i++) c = rot60(c); return c; };
@@ -1035,7 +1076,7 @@ const CALS = [
     regle: L('Une platine longue et étroite, avec un cadran vissé à chaque bout. Chaque cadran entraîné double la production.'),
     ring: 5, band: 5, fixed: [{ at: '5,0', id: 'cadran', lbl: 'HEURES' }, { at: '-5,0', id: 'cadran', lbl: 'SECONDES' }], cadranMul: 2, era: 6,
     look: { boite: 'baguette', metal: ['#fff1c2', '#d8b05a', '#7d5a1a'], cadran: 'deux', fond: ['#fbf6ea', '#efe6d0', '#dccfb0'], encre: '#2a2418', index: 'romain', aig: 'feuille', aigC: '#24409c' } },
-  { n: 4, nom: L('Trois Barillets'), client: L('Un explorateur part un mois : il lui faut trois barillets.'),
+  { n: 4, nom: L('Trois barillets'), client: L('Un explorateur part un mois : il lui faut trois barillets.'),
     regle: L('Deux barillets de plus sont vissés. Reliés au premier dans le même sens, chacun ajoute ×1,5. Dans le mauvais sens, tout se bloque.'),
     ring: 4, bars: ['3,-3', '-3,3'], barMul: 1.5, era: 7,
     look: { boite: 'rond', metal: ['#f4f6f8', '#b9c0c9', '#66707c'], cadran: 'reserve', fond: ['#f7f7f4', '#e6e6e1', '#c9cac4'], encre: '#22262c', index: 'arabe', aig: 'baton', aigC: '#1d232b' } },
@@ -1122,9 +1163,10 @@ function newState() {
     t: { moon: 0, car: 0, jaq: 0 }, carReady: false,
     plan: null, seen: { rows: { g0: true, 'up:huile': true } }, ended: false,
     rodage: {}, rep: 0, cmdDone: {}, cmdData: {}, repStars: {}, grav: [],
-    cal: null, calDone: {}, poin: 0, ach: {}, log: [],
+    cal: null, calDone: {}, poin: 0, ach: {}, log: [], carnet: [],
+    pendFil: 0, filN: null, filAt: 0, filVu: 0,   // le filet des nouveautés (v4.42)
     stats: { time: 0, rings: 0, real: 0, bestRate: 0, offline: 0, sessions: 0, firstAt: 0 },
-    settings: { speed: 1, vol: 0.55, mute: true, muteDefault: 2, tictac: true, motion: 'auto', fps: 60, hints: true, autoPlan: true, fpsBg: 30, ui: 100, ambAtelier: 0.5, ambPluie: 0.15, ambMusique: 0.35, ambFond: false, police: 'cinzel', contraste: false, lang: 'auto' },
+    settings: { speed: 1, vol: 0.55, mute: true, muteDefault: 2, tictac: true, motion: 'auto', fps: 60, hints: true, autoPlan: true, fpsBg: 30, ui: 0, ambAtelier: 0.5, ambPluie: 0.15, ambMusique: 0.35, ambFond: false, police: 'cinzel', contraste: false, lang: 'auto', notation: 'lettres' },
     last: Date.now(),
   };
 }
@@ -1193,7 +1235,7 @@ function analyze(S) {
   for (const b of bars) {
     if (b in an.color) {
       // relié à un barillet : il doit tourner dans le même sens (sinon tout se bloque)
-      if (an.color[b] !== 0) { an.jam = true; an.b2conflict = true; if (!an.cycle.size) markPath(an.cycle, parent, b); }
+      if (an.color[b] !== 0) { an.b2conflict = true; if (S.cal) { an.jam = true; if (!an.cycle.size) markPath(an.cycle, parent, b); } }   // v4.42 : hors calibres, débrayé au lieu de tout bloquer
       else if (mainSet.has(b)) an.twin++;
     } else {
       const p2 = {};
@@ -1351,6 +1393,21 @@ function rodage(S, an, dt, ev) {
   }
   if (changed) dirty(S);
 }
+/* v4.42 (22/12) : le filet des nouveautés. Mesure du banc d’équilibrage (joueur mixte, 1 h active et 7 h en fond) : entre les heures V et XI, jusqu’à
+   8 h 10 de jeu ouvert sans rien de neuf (ni heure, ni commande, ni pendule, ni jalon), six fois plus de 6 h. Désormais, après l’heure IV, quand
+   3 h 30 de jeu ouvert passent sans nouveauté, une pendule de plus arrive au comptoir. Mesuré : la plus longue attente tombe à 3 h 30,
+   l’heure XII ne bouge pas (jour 18,0 contre 18,0), la réputation à l’heure XII monte de 159 à 204. Ce sont les mêmes pendules, plus tôt :
+   le mur des 180 se remplit avant la fin. Seul le jeu ouvert compte, comme pour les autres pendules. */
+const cmdOpenS = (S, c) => c.cal ? calCmdOpen(S, c, calProg(S)) : (S.hours > c.at[0] || (S.hours === c.at[0] && hourFracLog(S) >= c.at[1]));
+const nouvN = S => S.hours + CMDS.filter(c => cmdOpenS(S, c)).length + JALONS.filter(j => jalonOn(S, j)).length + Math.max(repByHour(S), repByTime(S)) + (S.cal ? S.cal.n * 100 + S.cal.etape : 0);
+function filet(S) {
+  if (!K.filetH || S.hours < K.filetHeure || (!K.filetCal && (S.cal || S.hours >= 12))) return;   // filetCal : le filet aussi dans les calibres
+  if (S.stats.time - (S.filVu || 0) < 60) return;   // un contrôle par minute de jeu ouvert suffit
+  S.filVu = S.stats.time;
+  const nv = nouvN(S);
+  if (nv !== S.filN) { S.filN = nv; S.filAt = S.stats.time; }
+  else if (S.stats.time - (S.filAt || 0) >= K.filetH * 3600) { S.pendFil = (S.pendFil || 0) + 1; S.filAt = S.stats.time; }
+}
 function tick(S, dt, holding, ev) {
   const an = getAn(S);
   rodage(S, an, dt, ev);
@@ -1365,6 +1422,7 @@ function tick(S, dt, holding, ev) {
   earn(S, rate(S, an) * dt);
   S.stats.time += dt;
   checkHours(S, ev);
+  filet(S);
 }
 
 const gearCost = (S, m) => METALS[m].c0 * Math.pow(K.costG, S.owned[m]);
@@ -1419,7 +1477,7 @@ function place(S, k, it) {
   if (old) { if (old.fx || sameItem(itemOf(old), it)) return false; putInTiroir(S, old); }
   if (it.k === 'g') S.tiroir.g[it.m]--; else if (it.k === 'r') S.tiroir.rubis--;
   S.board[k] = it.k === 'g' ? { k: 'g', m: it.m } : it.k === 'r' ? { k: 'r' } : { k: 'c', id: it.id };
-  if (it.k === 'r' && S.pont && S.pont[k]) liftPont(S, k);   // plus d’axe sous la pièce du pont : elle retourne dans la réserve
+  if (it.k === 'r' && S.pont && S.pont[k]) liftPont(S, k);   // plus d’axe sous la pièce du pont : elle retourne dans le tiroir
   dirty(S); return true;
 }
 function lift(S, k) { const p = S.board[k]; if (!p || p.fx) return null; delete S.board[k]; putInTiroir(S, p); if (S.pont && S.pont[k]) liftPont(S, k); dirty(S); return itemOf(p); }
@@ -1435,6 +1493,7 @@ function pontBlock(S, k, kind) {
   const [q, r] = pk(k);
   if (kind === 'G') {
     if (!S.cal && hexDist(q, r) > S.ring - 1) return 'place';
+    if (pontFeetOf(k).length < 3) return 'pieds';   // v4.42 : un axe sur un trou n’a pas ses trois vis (la grande roue y était posée sans pied, avec six sorties)
     for (const f of pontFeetOf(k)) {
       if (S.cal ? !calPlace(CALS[S.cal.n]).has(f) : (f === '0,0' || !inPlate(S, f) || barsOf(S).includes(f))) return 'pieds';
       const p = S.board[f]; if (p && p.k !== 'r') return 'pieds';
@@ -1517,6 +1576,9 @@ function pontOptionsCached(S) {   // pour le robot : recalculé seulement quand 
 const revOpen = S => S.hours >= 4;
 const revGain = S => Math.floor(Math.pow(S.runTotal / K.revK, K.revPow));
 const nextSpringAt = S => K.revK * Math.pow(revGain(S) + 1, 1 / K.revPow);
+// v4.42 (22/12) : quand réviser ? Le jeu le dit. Le repère est celui du robot qui a servi à régler la courbe : la révision vaut le coup quand elle double la production.
+const revRatio = S => (1 + K.springBonus * (S.springs + revGain(S))) / (1 + K.springBonus * S.springs);
+const revMoment = S => { const r = revRatio(S); return revGain(S) < 1 ? 'rien' : r < 1.25 ? 'tot' : r < 2 ? 'possible' : 'bon'; };
 function revise(S) {
   const g = revGain(S); if (!revOpen(S) || g < 1) return 0;
   const plan = {}; for (const k in S.board) { const p = S.board[k]; if (p.k !== 'c') plan[k] = itemOf(p); }
@@ -1648,8 +1710,10 @@ function simulateCore(opts) {
   // mêmes mesures, mais seulement pendant les calibres
   let cMaxNews = 0, cMaxAct = 0, cNewsAt = null, cActAt = null;
   const newsT = []; log.newsT = newsT;
+  const actT = [], newsM = []; log.actT = actT; log.newsM = newsM;   // instants (min) des actions et des nouveautés du robot, pour mesurer les attentes du début (13/12)
   const where = () => S.cal ? `j${(t / 86400).toFixed(1)} c${S.cal.n}.${S.cal.etape}` : `j${(t / 86400).toFixed(1)} h${S.hours}`;
   const news = (why) => {
+    newsM.push([+(t / 60).toFixed(2), why || '?']);
     newsT.push(`${(t / 86400).toFixed(2)}:${why || '?'}:${S.cal ? 'c' + S.cal.n + '.' + S.cal.etape : 'h' + S.hours}:run${(runClock / 3600).toFixed(1)}`);
     const gap = runClock - lastNews;
     if (gap > maxNews) { maxNews = gap; newsAt = where(); }
@@ -1657,6 +1721,7 @@ function simulateCore(opts) {
     lastNews = runClock;
   };
   const act = () => {
+    actT.push([+(t / 60).toFixed(2), S.hours]);
     const gap = runClock - lastAct;
     if (gap > maxAct) { maxAct = gap; actAt = where(); }
     if (S.cal && gap > cMaxAct) { cMaxAct = gap; cActAt = where(); }
@@ -1839,6 +1904,7 @@ window.__horloger = { get S() { return S; }, get V() { return V; }, get UI() { r
   cal(n, e = 0) { S.hours = 12; S.ring = 4; S.comps = ['echappement', 'lune', 'carillon', 'tourbillon', 'planetaire']; S.seen.end = true; for (let i = 2; i < n; i++) S.calDone[i] = S.calDone[i] || { time: 0, at: Date.now() }; startCalibre(S, n); S.cal.etape = e; S.tics = 1e40; UI.watch = null; UI.vitSig = ''; UI.calHtml = null; UI.lastEra = eraOf(S); applyEra(); refreshAll(); },
   etape(e) { S.cal.etape = e; UI.vitSig = ''; refreshAll(); },
   ach() { checkAch(); return Object.keys(S.ach); }, burst(n = 60) { burst(CX, CY, n); },
+  compteur() { return { actif: GC_ACTIF, source: GC_SOURCE, reseau: GC_RESEAU }; },   // contrôle du compteur de la démo (rien n’est envoyé hors du site et d’itch.io)
   langue() { return { lang: LANG, dictionnaire: !!TRAD, entrees: TRAD ? Object.keys(TRAD).length : 0, manquantes: [...L_MANQUANTES] }; },   // table FR/EN : état et clés sans traduction rencontrées
   // les étiquettes dessinées sur les roues restent en français dans les données (comparées dans le code) : leurs clés sont déclarées ici pour l’extraction
   etiquettes: [L('HEURES'), L('SECONDES'), L('JOUR'), L('DATE'), L('MOIS'), L('ANNÉE')], frame(ms = 400) { step(performance.now()); step(performance.now() + ms); },
@@ -1851,13 +1917,17 @@ window.__horloger = { get S() { return S; }, get V() { return V; }, get UI() { r
          pluie: on => ambPluie(on, 1), musique: on => ambMusique(on, 1), tick: () => ambTick(), charger: f => ambLoad(f).then(b => b ? b.duration : null), craque: () => ambCraque() },
   // pour la coque Electron : l’état résumé du bandeau, une vignette de la platine, les commandes du bandeau, un pas de simulation sans attendre une image
   etat() { const an = getAn(S), P = rate(S, an); return { tics: fmt(S.tics), ticsMot: tw(S.tics), brut: S.tics, rate: fmt(P), tension: S.tension, tmult: fmtM(tensionMult(S)), carReady: !!(S.carReady && an.car), pleineLune: !!(an.moon && moonFull(S)), jam: an.jam, conseil: $('hintText').textContent, titre: S.cal ? L`Calibre ${nn(S.cal.n)} · ${CALS[S.cal.n].nom}` : S.hours >= 12 ? L('Grande Horloge achevée') : L`Heure ${HEURES[S.hours].n} · ${HEURES[S.hours].titre}` }; },
-  vignette(px = 144) { const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'); g.drawImage(cv, 0, 0, px, px); return c.toDataURL('image/jpeg', 0.82); },
+  vignette(px = 144) { const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, px, px); return c.toDataURL('image/jpeg', 0.82); },
   remonter(on) { UI.crownPtr = !!on; UI.crownUntil = on ? performance.now() + 1500 : 0; if (on) { audioInit(); S.seen.windTry = true; } },
   sonner() { doRing(); }, avance() { step(performance.now()); },
   apercu(on) { UI.apercuForce = !!on; setStrip(!!on); UI.apercuForce = false; },   // le faux bureau même dans la coque (captures d’écran)
   pas(t) { step(t); },   // un pas de jeu à un instant donné (captures : deux pas espacés de plus que le fondu de platine)
   dbg() { return { now: Math.round(performance.now()), lastFrame: Math.round(lastFrame), lastStep: Math.round(UI.lastStep || 0), plateSig, era: eraOf(S), cal: S.cal ? S.cal.n : 0, roues: Object.values(S.board).filter(p => p.k === 'g').length, fade: !!UI.plateFade }; },
   charger(o) { const keep = S.settings; for (const k of Object.keys(o)) if (k !== 'settings' && k !== '_an') S[k] = o[k]; S.settings = keep; dirty(S); UI.watch = null; UI.vitSig = ''; UI.calHtml = null; UI.tiroirSig = ''; UI.lastEra = eraOf(S); applyEra(); refreshAll(); },   // charge un état (du simulateur, par exemple)
+  sons() { audioInit(); const o = {}; for (const k in SND) { try { SND[k](3); o[k] = true; } catch (e) { o[k] = String(e.message); } } return o; },   // contrôle : chaque son se joue sans erreur
+  tw: x => tw(x),   // contrôle des pluriels
+  repName: n => repName(n),   // contrôle des noms de pendules
+  essaiRestore(o) { return restore(o); }, rachat: { veut: () => planVeut(S), faire: () => rachatPlan(S), rendre: () => renderRachat(), reviser: () => revise(S) }, fmt(x, nota) { const g = NOTATION; if (nota) NOTATION = nota; const r = fmt(x); NOTATION = g; return r; },   // contrôles : la restauration d’une sauvegarde sans toucher la partie, et l’écriture d’un nombre dans une notation donnée
   watch(svg, n, e) { updateWatch(buildWatch(svg, n, true), e); },
   fill(m) { const C = calOf(S); for (const k of calPlace(C)) { const [q, r] = pk(k); if (!S.board[k] && SUB(q, r) !== 2) { S.board[k] = { k: 'g', m }; dirty(S); if (getAn(S).jam) delete S.board[k]; dirty(S); } } refreshAll(); }, repairSpec: n => repairSpec(n), startRepair: n => startRepair(n), rMove(a, b) { V.board[b] = V.board[a]; delete V.board[a]; dirty(V); V.moves++; renderRepBar(); checkRepair(); renderHint(); }, tab(t) { curTab = t; renderTabs(); refreshAll(); }, reset() { const keep = S.settings; S = newState(); S.settings = keep; UI.hand = null; UI.preview = null; UI.tiroirSig = ""; save(); refreshAll(); }, bench(n = 60) { const t0 = performance.now(); for (let i = 0; i < n; i++) drawBoard(t0 + i * 16, 1 / 60); return +((performance.now() - t0) / n).toFixed(2); }, cellXY(q, r) { const b = cv.getBoundingClientRect(); const [x, y] = hexPx(q, r, Dcur); return [b.left + x * b.width / W, b.top + y * b.height / W]; }, apply() { setVolume(); dirty(S); UI.tiroirSig = ''; UI.preview = UI.hand ? computePreview() : null; refreshAll(); } };
 
@@ -1875,7 +1945,9 @@ function restore(o) {
   if (!o || typeof o !== 'object' || o.v !== 1) return base;
   for (const k of Object.keys(base)) if (k in o) base[k] = o[k];
   base.settings = Object.assign(newState().settings, o.settings || {});
-  if (!o.settings || o.settings.muteDefault !== 2) { base.settings.mute = true; base.settings.muteDefault = 2; }   // son coupé par défaut (demande du 28/11)
+  // son coupé par défaut (demande du 28/11) pour une partie d’avant ce réglage. 22/12 : la valeur 3 (son déjà réglé par la coque Steam) est respectée ;
+  // sans cela, chaque lancement dans la coque repassait par « 2 » puis « 3 » et remettait le volume à 35 %, le son et le tic-tac à leur défaut : le réglage du joueur était perdu.
+  if (!o.settings || (o.settings.muteDefault !== 2 && o.settings.muteDefault !== 3)) { base.settings.mute = true; base.settings.muteDefault = 2; }
   base.up = Object.assign(freshUp(), o.up || {});
   base.t = Object.assign({ moon: 0, car: 0, jaq: 0 }, o.t || {});
   base.stats = Object.assign(newState().stats, o.stats || {});
@@ -1884,7 +1956,7 @@ function restore(o) {
   const ext = a => METALS.map((_, i) => (a && a[i]) || 0);   // une sauvegarde d’avant les calibres n’a que 5 métaux
   base.tiroir = { g: ext(o.tiroir && o.tiroir.g), rubis: (o.tiroir && o.tiroir.rubis) || 0, G: Array.isArray(o.tiroir && o.tiroir.G) ? o.tiroir.G.slice() : [], p: Array.isArray(o.tiroir && o.tiroir.p) ? o.tiroir.p.slice() : [] };
   base.owned = ext(o.owned);
-  // les ponts (v4.34) : une sauvegarde d’avant n’en a pas ; une pièce du pont sans axe retourne dans la réserve
+  // les ponts (v4.34) : une sauvegarde d’avant n’en a pas ; une pièce du pont sans axe retourne dans le tiroir
   base.pont = o.pont && typeof o.pont === 'object' ? o.pont : {}; base.ownedPont = Object.assign({ G: 0, p: 0 }, o.ownedPont || {}); base.planPont = o.planPont && typeof o.planPont === 'object' ? o.planPont : null;
   for (const k in base.pont) { const p = base.pont[k]; if (!PONT_PIECES[p.k] || !axisAt(base, k)) { delete base.pont[k]; if (PONT_PIECES[p.k]) base.tiroir[p.k].push(p.paid || 0); } }
   base.calDone = o.calDone || {}; base.poin = o.poin || 0;
@@ -1898,7 +1970,14 @@ function save() {
   try { s = serialize(); localStorage.setItem(SAVE_KEY, s); } catch (e) { /* stockage indisponible : la partie continue */ }
   try { if (s && window.horlogerHote) window.horlogerHote.ecrire(s); } catch (e) { /* le pont a échoué : le stockage local reste */ }
 }
-function loadSaved() { try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function loadSaved() {
+  let s = null; try { s = localStorage.getItem(SAVE_KEY); } catch (e) { return null; }
+  if (!s) return null;
+  let o = null; try { o = JSON.parse(s); } catch (e) { o = null; }
+  // v4.42 : illisible ou d’une autre version, elle est gardée à part (« …-de-cote-<date> ») au lieu d’être écrasée par la partie neuve
+  if (!o || o.v !== 1) { try { localStorage.setItem(SAVE_KEY + '-de-cote-' + Date.now(), s); } catch (e) { /* stockage plein */ } return null; }
+  return o;
+}
 function offlineGain(elapsed) {
   if (!(elapsed > 30)) return 0;
   elapsed = Math.min(elapsed, OFFLINE_CAP);
@@ -2021,9 +2100,9 @@ function ambTick() {   // une fois par seconde depuis le pas de jeu, et au chang
     else if (AMB.mus && AMB.musFin && now >= AMB.musFin - AMB.mus.cut) ambMusique(false, 2);
   }
 }
-function sClick(freq, dur, gain, q = 7) {
+function sClick(freq, dur, gain, q = 7, at = 0) {
   if (!AC || !volume()) return;
-  const t = AC.currentTime, src = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain();
+  const t = AC.currentTime + at, src = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain();
   src.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
   g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   src.connect(bp).connect(g).connect(master); src.start(t, Math.random() * 0.2); src.stop(t + dur + 0.02);
@@ -2050,6 +2129,17 @@ const SND = {
   ready: () => sTone(1760, 0.5, 0.03),
   hour: () => { sBell(523.25, 0.12); sBell(659.25, 0.1, 0.32); sBell(783.99, 0.11, 0.64, 3.4); },
   end: () => { for (let i = 0; i < 12; i++) sBell(392, 0.12, i * 0.9, 3.2); },
+  // v4.42 (22/12) : un son par moment. Avant, la sonnerie de l’heure servait aussi aux commandes, aux réparations, aux étapes et à la révision, et le même tintement aux succès et aux jalons.
+  deliver: () => { sBell(1318.5, 0.07, 0, 1.2); sBell(1760, 0.055, 0.11, 1.4); },   // la sonnette du comptoir : une commande livrée
+  repair: st => { [783.99, 987.77, 1174.66].slice(0, Math.max(1, st || 1)).forEach((fq, i) => sBell(fq, 0.08, i * 0.17, 1.7)); },   // une note par étoile
+  arrive: () => { sBell(659.25, 0.055, 0, 1.2); sBell(523.25, 0.055, 0.24, 1.6); },   // la porte de la boutique : une pendule ou une commande arrive
+  ach: () => { sBell(1046.5, 0.065, 0, 1.8); sBell(1568, 0.05, 0.1, 2.1); },   // un succès
+  jalon: () => { sBell(880, 0.055, 0, 2); sBell(1108.73, 0.045, 0.15, 2.3); },   // la Grande Horloge s’embellit
+  etape: () => { sTone(110, 0.22, 0.11, 'triangle'); sClick(900, 0.06, 0.09, 3); sBell(659.25, 0.085, 0.09, 2.4); },   // le poinçon frappé : une étape de calibre
+  revise: () => { for (let i = 0; i < 9; i++) sClick(5200 - i * 380, 0.02, 0.05, 12, i * 0.045); sBell(392, 0.1, 0.45, 3); sBell(587.33, 0.07, 0.45, 3); },   // le ressort se détend, puis l’atelier repart
+  pont: () => { for (let i = 0; i < 3; i++) sClick(3400, 0.03, 0.05, 9, 0.05 + i * 0.075); sTone(1250, 0.22, 0.03, 'triangle', 0.3); },   // les trois vis du pont
+  sell: () => { sTone(2250, 0.1, 0.035, 'triangle'); sTone(1500, 0.14, 0.04, 'triangle', 0.05); },   // l’achat à l’envers
+  tool: () => { sClick(2400, 0.05, 0.08, 4); sBell(1174.66, 0.07, 0.05, 1.8); },   // un outil rejoint l’atelier
 };
 
 /* =====================================================================
@@ -2057,6 +2147,7 @@ const SND = {
    ===================================================================== */
 const cv = document.getElementById('board'), ctx = cv.getContext('2d');
 let W = 600, DPR = 1, CX = 300, CY = 300, RP = 296, Dcur = 0;
+const densite = (max = 3) => Math.min((window.devicePixelRatio || 1) * (parseFloat(document.documentElement.style.zoom) || 1), max);   // toiles nettes à toute échelle d’interface (13/12)
 const sprites = new Map();
 let plateCache = null, plateSig = '';
 let V = null;                 // état affiché : null = la platine du joueur, sinon une pendule en réparation
@@ -2076,9 +2167,22 @@ function resize() {
   const wrap = document.getElementById('boardWrap');
   const avail = wrap.clientWidth || 600;
   const z = parseFloat(document.documentElement.style.zoom) || 1;   // l’échelle de l’interface (et le zoom des exports) : innerHeight reste en pixels non zoomés
-  const maxH = Math.max(320, window.innerHeight / z - 250);
+  // la place prise autour de la platine (en-tête, ligne de conseil, remontoir, écarts, marge du bas) : mesurée et non plus estimée.
+  // La réserve fixe de 250 px faisait défiler la page de 89 px à toutes les tailles, la jauge de tension coupée en bas (13/12/2026).
+  const bench = wrap.parentElement, hintEl = document.getElementById('hint'), winderEl = bench && bench.querySelector('.winder');
+  const gapB = bench ? parseFloat(getComputedStyle(bench).rowGap) || 10 : 10, padBas = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+  const repEl = document.getElementById('repbar'), newsEl = document.getElementById('news');   // la barre d’une réparation en cours, au-dessus de la platine
+  const autour = bench && bench.offsetTop > 0 && winderEl ? bench.offsetTop + (hintEl && !hintEl.hidden ? hintEl.offsetHeight + gapB : 0) + (repEl && !repEl.hidden ? repEl.offsetHeight + gapB : 0) + (newsEl && !newsEl.hidden && newsEl.parentElement === bench ? newsEl.offsetHeight + gapB : 0) + winderEl.offsetHeight + gapB + padBas + 2 : 250;
+  const maxH = Math.max(320, window.innerHeight / z - autour);
+  // la colonne de droite défile en elle-même : sa hauteur s’arrête au bas de la fenêtre (elle commence sous l’en-tête, pas en haut de l’écran)
+  const side = document.querySelector('.app > .side');
+  const deuxCol = window.matchMedia('(min-width: 921px)').matches, hautSide = bench && bench.offsetTop > 0 ? bench.offsetTop : side ? side.offsetTop : 0;
+  if (side) side.style.maxHeight = deuxCol && hautSide > 0 ? Math.max(240, Math.floor(window.innerHeight / z - hautSide - padBas - 2)) + 'px' : '';
   const w = Math.floor(Math.max(260, Math.min(avail, maxH, 860)));
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  // la toile se dessine à la taille où elle est vue : densité de l’écran × échelle de l’interface (zoom CSS de la racine).
+  // Sans le facteur z, la platine était étirée donc floue dès que l’interface dépassait 100 % (réglage, Steam Deck à 110 %, échelle automatique) (13/12)
+  const dprAvant = DPR; DPR = densite(3);
+  if (DPR !== dprAvant) { redessinerIcones(); if (UI.strip && typeof sizeStripCv === 'function') sizeStripCv(); }
   if (w === W && cv.width === Math.round(w * DPR)) return;
   W = w; cv.style.width = w + 'px'; cv.style.height = w + 'px';
   cv.width = Math.round(w * DPR); cv.height = Math.round(w * DPR);
@@ -2323,7 +2427,7 @@ const ERAS = [
   { nom: L('dorée à côtes de Genève'), base: ['#f6eed6', '#ddcb9e', '#a68e5e'], bevel: ['#fff4cc', '#d9b566', '#7a5718'], deco: 'cotes', ink: 'rgba(92,62,12,.82)', hi: 'rgba(255,246,215,.6)', mat: '#262113' },
   { nom: L('anthracite, guilloché soleil'), base: ['#6d747d', '#41474f', '#24282e'], bevel: ['#adb4bd', '#5c636c', '#1a1d22'], deco: 'soleil', ink: 'rgba(222,228,236,.78)', hi: 'rgba(0,0,0,.5)', mat: '#182026' },
   { nom: L('bleu nuit, guilloché en vagues'), base: ['#3f5a9c', '#22356c', '#101a3a'], bevel: ['#93a9df', '#334a86', '#0a112c'], deco: 'vagues', ink: 'rgba(236,204,124,.88)', hi: 'rgba(0,0,0,.45)', mat: '#111a2b' },
-  { nom: L('or rose perlée'), base: ['#f7d6c5', '#d99f84', '#a26a52'], bevel: ['#ffe8dd', '#d9a38a', '#7c4834'], deco: 'perlage', ink: 'rgba(108,54,34,.82)', hi: 'rgba(255,236,226,.6)', mat: '#29171a' },
+  { nom: L('or rose, perlée'), base: ['#f7d6c5', '#d99f84', '#a26a52'], bevel: ['#ffe8dd', '#d9a38a', '#7c4834'], deco: 'perlage', ink: 'rgba(108,54,34,.82)', hi: 'rgba(255,236,226,.6)', mat: '#29171a' },
   // les platines des calibres (5 à 12)
   { nom: L('anthracite, anglée à la main'), base: ['#5d636b', '#353a41', '#1b1e23'], bevel: ['#f1f4f8', '#9097a1', '#2a2e34'], deco: 'brosse', ink: 'rgba(228,233,240,.82)', hi: 'rgba(0,0,0,.55)', mat: '#11191d' },
   { nom: L('dorée, à côtes droites'), base: ['#f6e7bd', '#d9b871', '#9a7834'], bevel: ['#fff4cc', '#d9b566', '#7a5718'], deco: 'cotesDroites', ink: 'rgba(92,62,12,.84)', hi: 'rgba(255,246,215,.6)', mat: '#231a0e' },
@@ -2551,7 +2655,7 @@ function ovCarillon(x, y, D, t, ready) {
   ctx.strokeStyle = '#3b5fc5'; ctx.lineWidth = Math.max(1, rp * 0.04); ctx.beginPath();
   for (let i = 0; i <= 120; i++) { const f = i / 120, a = -0.6 + f * TAU * 1.6, r = R * (0.62 + 0.38 * f); ctx[i ? 'lineTo' : 'moveTo'](r * Math.cos(a), r * Math.sin(a)); }
   ctx.stroke();
-  const since = (performance.now() / 1000) - UI.ringAnim;
+  const since = (tNow() / 1000) - UI.ringAnim;
   const lift = ready ? -0.55 : since < 0.35 ? -0.55 * (1 - since / 0.35) * 0 + 0.12 * Math.sin(since * 30) : 0;
   ctx.save(); ctx.translate(-R * 0.15, R * 0.55); ctx.rotate(-0.6 + lift);
   ctx.fillStyle = '#c3cad6'; ctx.fillRect(0, -rp * 0.035, R * 0.95, rp * 0.07);
@@ -2867,9 +2971,11 @@ function crossMark(x, y, s) {
   ctx.strokeStyle = 'rgba(10,20,16,.7)'; ctx.beginPath(); ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s); ctx.moveTo(x + s, y - s); ctx.lineTo(x - s, y + s); ctx.stroke();
   ctx.lineWidth = Math.max(1, s * 0.16); ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.stroke(); ctx.restore();
 }
+// l’instant du dernier pas de jeu : celui de l’image en cours, ou celui qu’un rendu vidéo passe à step (v4.42)
+const tNow = () => UI.tNow != null ? UI.tNow : performance.now();
 function burst(x, y, n, col) {
   if (reducedMotion()) return;
-  const t0 = performance.now();
+  const t0 = tNow();
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 50 + Math.random() * 170; UI.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, t0, life: 800 + Math.random() * 800, r: 1.4 + Math.random() * 2.2, col: col || (Math.random() < 0.72 ? '#f3d999' : Math.random() < 0.5 ? '#ffffff' : '#d8b05a') }); }
   if (UI.sparks.length > 400) UI.sparks.splice(0, UI.sparks.length - 400);
 }
@@ -2886,9 +2992,14 @@ function arrowArc(x, y, r, dir) {
    ===================================================================== */
 const $ = id => document.getElementById(id);
 function iconCanvas(kind, size = 40) {
-  const c = document.createElement('canvas'); const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const c = document.createElement('canvas'); const dpr = densite(3);
   c.width = c.height = Math.round(size * dpr); c.style.width = c.style.height = size + 'px';
+  c.dataset.icone = kind; c.dataset.taille = size; c.dataset.dpr = dpr;
   drawIcon(c, kind, size, dpr); return c;
+}
+function redessinerIcones() {   // l’échelle de l’interface a changé (fenêtre agrandie, réglage) : les icônes reprennent la bonne densité
+  const dpr = densite(3);
+  for (const c of document.querySelectorAll('canvas[data-icone]')) { if (+c.dataset.dpr === dpr) continue; const t = +c.dataset.taille; c.width = c.height = Math.round(t * dpr); c.dataset.dpr = dpr; drawIcon(c, c.dataset.icone, t, dpr); }
 }
 function drawIcon(c, kind, size, dpr) {
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, size, size);
@@ -3154,7 +3265,7 @@ function buildWatch(svg, n, still) {
   const subs = [];
   const sub = (x, y, r, label, nTicks = 12) => { const g = el('g', {}, p7); el('circle', { cx: x, cy: y, r, fill: 'rgba(0,0,0,.06)', stroke: ink, 'stroke-width': .6, opacity: .9 }, g); for (let i = 0; i < nTicks; i++) { const a = i * TAU / nTicks; el('line', { x1: x + r * 0.78 * Math.sin(a), y1: y - r * 0.78 * Math.cos(a), x2: x + r * 0.95 * Math.sin(a), y2: y - r * 0.95 * Math.cos(a), stroke: ink, 'stroke-width': i % 3 ? .45 : .9 }, g); } if (label) { const t = el('text', { x, y: y + r * 0.42, 'text-anchor': 'middle', 'font-family': 'Jost, sans-serif', 'font-size': 3.6, 'letter-spacing': .5, fill: ink }, g); t.textContent = label; } subs.push([x, y, r]); return g; };
   if (long) { sub(110, 70, 26, L('HEURES')); sub(110, 158, 18, L('SECONDES')); }
-  if (LK.cadran === 'quantieme' || LK.cadran === 'grande') { sub(72, 110, 15, 'JOUR', 7); sub(148, 110, 15, 'DATE', 31 > 20 ? 31 : 12); sub(110, 150, 15, L('MOIS')); }
+  if (LK.cadran === 'quantieme' || LK.cadran === 'grande') { sub(72, 110, 15, L('JOUR'), 7); sub(148, 110, 15, 'DATE', 31 > 20 ? 31 : 12); sub(110, 150, 15, L('MOIS')); }
   if (LK.cadran === 'jumeaux') { sub(76, 110, 17, L('ICI')); sub(144, 110, 17, L('LÀ-BAS')); }
   if (LK.cadran === 'reserve' || LK.cadran === 'grande') { const g = el('g', {}, p7); for (let i = 0; i < 3; i++) { const r = 20 - i * 4; el('path', { d: `M${110 - r * 0.87} ${66 + r * 0.5} A${r} ${r} 0 0 1 ${110 + r * 0.87} ${66 + r * 0.5}`, fill: 'none', stroke: i === 0 ? '#c8163f' : ink, 'stroke-width': 1.4, opacity: .8 }, g); } const t = el('text', { x: 110, y: 76, 'text-anchor': 'middle', 'font-family': 'Jost, sans-serif', 'font-size': 3.6, 'letter-spacing': .6, fill: ink }, g); t.textContent = LK.cadran === 'reserve' ? L('TROIS BARILLETS') : L('RÉSERVE'); }
   if (LK.cadran === 'quantieme' || LK.cadran === 'grande') { const g = el('g', {}, p7); const cp = el('clipPath', { id: id + 'mc' }, defs); el('path', { d: 'M96 72 A14 14 0 0 1 124 72 Z' }, cp); const w = el('g', { 'clip-path': `url(#${id}mc)` }, g); el('rect', { x: 94, y: 54, width: 32, height: 20, fill: '#1b2d6b' }, w); el('circle', { cx: 110, cy: 62, r: 5.5, fill: '#e9c25a' }, w); el('circle', { cx: 102, cy: 72, r: 7, fill: LK.fond[1] }, g); el('circle', { cx: 118, cy: 72, r: 7, fill: LK.fond[1] }, g); el('path', { d: 'M96 72 A14 14 0 0 1 124 72', fill: 'none', stroke: ink, 'stroke-width': .6 }, g); }
@@ -3308,8 +3419,16 @@ function gains() {
     }
     return res.sort((x, y) => y[1] - x[1]);
   };
-  const data = { g: METALS.map((m, i) => metalOpen(S, i) ? cellsFor({ k: 'g', m: i }) : []), r: rubisOpen(S) ? cellsFor({ k: 'r' }) : [], up: {},
+  // v4.42 : la meilleure roue à remplacer par une roue d’un meilleur métal, quand aucun pivot libre ne sert (les roues des métaux les plus bas, huit au plus)
+  const remplacer = m => {
+    const cand = Object.keys(S.board).filter(k => { const p = S.board[k]; return p.k === 'g' && p.m < m && !p.fx && an0.info[k] && an0.info[k].turn; }).sort((a, b) => S.board[a].m - S.board[b].m).slice(0, 8);
+    let best = null;
+    for (const k of cand) { const old = S.board[k]; S.board[k] = { k: 'g', m }; const a = analyze(S); S.board[k] = old; const d = ((a.jam ? 0 : a.base * globalMult(S, a, false)) - P0) / norm; if (d > 1e-9 && (!best || d > best[1])) best = [k, d, old.m]; }
+    dirty(S); return best;
+  };
+  const data = { g: METALS.map((m, i) => metalOpen(S, i) ? cellsFor({ k: 'g', m: i }) : []), r: rubisOpen(S) ? cellsFor({ k: 'r' }) : [], up: {}, remp: [],
     P: { G: pontOptions(S, 'G')[0] || null, p: pontOptions(S, 'p')[0] || null } };   // la meilleure pose de grande roue et de pignon
+  METALS.forEach((m, i) => { if (metalOpen(S, i) && !data.g[i].length && !capOf(S)) data.remp[i] = remplacer(i); });
   for (const u of UPGRADES) {
     if (u.metal == null) continue;
     const l = S.up[u.id] || 0; if (l >= u.max || !u.unlock(S)) continue;
@@ -3345,16 +3464,16 @@ const rateNow = () => rate(S, getAn(S), false);
 const neighbors = k => { const [q, r] = pk(k); return DIRS.map(([dq, dr]) => key(q + dq, r + dr)).filter(n => S.board[n] || n === '0,0'); };
 function feedback(keys, P0, floatKey) {
   const d = rateNow() - P0;
-  if (keys && keys.length) UI.flash = { keys, t0: performance.now() };
+  if (keys && keys.length) UI.flash = { keys, t0: tNow() };
   if (floatKey && Math.abs(d) > 1e-9) {
     const [q, r] = pk(floatKey); const [x, y] = hexPx(q, r, Dcur);
-    UI.floats.push({ x, y: y - Dcur * 0.45, text: (d > 0 ? '+' : '−') + fmt(Math.abs(d)) + ' / s', t0: performance.now(), bad: d < 0 });
+    UI.floats.push({ x, y: y - Dcur * 0.45, text: (d > 0 ? '+' : '−') + fmt(Math.abs(d)) + ' / s', t0: tNow(), bad: d < 0 });
   }
   showDelta(d, P0);
 }
 function showDelta(d, P0) {
   const el = $('delta'); if (!el || Math.abs(d) < 1e-9) return;
-  const pct = P0 > 0 && isFinite(d / P0) ? ` (${d > 0 ? '+' : '−'}${Math.abs(d / P0) >= 10 ? fmtM(1 + d / P0) : Math.round(Math.abs(d / P0) * 100) + ' %'})` : '';
+  const pct = P0 > 0 && isFinite(d / P0) ? ` (${d > 0 ? '+' : '−'}${Math.abs(d / P0) >= 10 ? fmtM(1 + d / P0) : L`${Math.round(Math.abs(d / P0) * 100)} %`})` : '';
   el.textContent = (d > 0 ? '+' : '−') + fmt(Math.abs(d)) + ' / s' + pct;
   el.className = 'delta ' + (d > 0 ? 'up' : 'down'); void el.offsetWidth; el.classList.add('show');
 }
@@ -3465,7 +3584,7 @@ function tryPlacePont(k) {
   if (!fromLift) pushUndo();
   if (!placePont(S, k, it.k)) { if (!fromLift) UI.undo.pop(); return false; }
   UI.liftP0 = null; UI.handFrom = null;
-  SND.place(); S.seen.placed = true; S.seen.pontHint = true;
+  SND.place(); if (it.k === 'G') SND.pont(); S.seen.placed = true; S.seen.pontHint = true;
   if (tiroirCount(S, it) <= 0) UI.hand = null;
   afterBoardChange(); refreshAll(); updateCursor();
   feedback(it.k === 'G' ? [k, ...pontOutsOf(k).filter(o => S.pont[o])] : [k], P0, k);
@@ -3510,7 +3629,7 @@ function liftToTiroir(k) {
 function doRing() {
   if (!S.carReady || !getAn(S).car) return;
   const ev = []; const g = ringCarillon(S, 1, ev, false);
-  if (g > 0) { UI.ringAnim = performance.now() / 1000; SND.ring(); const ck = compOnBoard(S, 'carillon'); if (ck) { const [q, r] = pk(ck); const [x, y] = hexPx(q, r, Dcur); UI.floats.push({ x, y: y - Dcur * 0.4, text: '+' + fmt(g), t0: performance.now() }); } handleEvents(ev); }
+  if (g > 0) { UI.ringAnim = tNow() / 1000; SND.ring(); const ck = compOnBoard(S, 'carillon'); if (ck) { const [q, r] = pk(ck); const [x, y] = hexPx(q, r, Dcur); UI.floats.push({ x, y: y - Dcur * 0.4, text: '+' + fmt(g), t0: tNow() }); } handleEvents(ev); }
 }
 
 /* --- annuler le dernier déplacement (Ctrl+Z) : des déplacements et des gravures, jamais un achat --- */
@@ -3550,7 +3669,7 @@ cv.addEventListener('pointerdown', e => {
   if (!k) return;
   if (V) {
     if (V.solved || UI.rPiece) return;
-    if (V.board[k] && !V.fixed.has(k)) UI.dragFrom = k;
+    if (V.board[k] && !V.fixed.has(k)) { UI.dragFrom = k; try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointeur déjà relâché */ } }
     else if (V.board[k]) { SND.nope(); flashHint(L('Cette roue est vissée : elle ne bouge pas.')); }
     return;
   }
@@ -3559,9 +3678,9 @@ cv.addEventListener('pointerdown', e => {
   if (UI.hand) return;
   const p = S.board[k];
   if (p && p.k === 'c' && p.id === 'carillon' && S.carReady && getAn(S).car) { doRing(); UI.downKey = null; return; }
-  if (S.pont[k]) { UI.dragFrom = k; return; }   // la pièce du pont, au-dessus, se prend en premier
+  if (S.pont[k]) { UI.dragFrom = k; try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointeur déjà relâché */ } return; }   // la pièce du pont, au-dessus, se prend en premier
   if (p && p.fx) { SND.nope(); flashHint(L('Cette pièce est vissée sur la platine : elle ne bouge pas. Faites venir le rouage jusqu’à elle.')); return; }
-  if (p) UI.dragFrom = k;
+  if (p) { UI.dragFrom = k; try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointeur déjà relâché */ } }   // v4.42 : le relâcher revient à la platine même hors d’elle
 });
 cv.addEventListener('pointermove', e => {
   const k = cellAt(e);
@@ -3587,6 +3706,7 @@ cv.addEventListener('pointerup', e => {
   if (UI.hand && k && k === UI.downKey) tryPlace(k);
 });
 cv.addEventListener('pointercancel', () => { UI.windPtr = false; UI.dragFrom = null; UI.dragging = false; });
+cv.addEventListener('lostpointercapture', () => { UI.windPtr = false; if (UI.dragging || UI.dragFrom) { UI.dragging = false; UI.dragFrom = null; } });   // v4.42 : une fenêtre qui s’ouvre ou un geste perdu ne laissent rien tenu
 cv.addEventListener('contextmenu', e => {
   e.preventDefault(); const k = cellAt(e);
   if (V) { if (UI.rPiece) rPlace(UI.handFrom, true); return; }
@@ -3639,14 +3759,14 @@ function showTip(e, k) {
     html += rodTip(k);
   } else if (k === B2KEY && b2On(S)) {
     const an = getAn(S);
-    html = L`<b>Le second barillet</b><br>${an.twin ? L('<span class="t-ok">Il entraîne le même rouage que le premier : production ×1,5.</span>') : an.b2conflict ? L('<span class="t-bad">Relié au premier dans le mauvais sens : tout est bloqué.</span>') : L('Il entraîne son propre rouage. Reliez-le au premier, dans le même sens, pour gagner ×1,5.')}`;
+    html = L`<b>Le second barillet</b><br>${an.twin ? L('<span class="t-ok">Il entraîne le même rouage que le premier : production ×1,5.</span>') : an.b2conflict ? L('<span class="t-bad">Relié au premier dans le mauvais sens : il reste débrayé, sans effet.</span>') : L('Il entraîne son propre rouage. Reliez-le au premier, dans le même sens, pour gagner ×1,5.')}`;
   } else if (S.cal && getAn(S).bars.includes(k)) {
     const an = getAn(S), linked = !an.jam && an.color[k] === 0 && (() => { for (const [dq, dr] of DIRS) { const [q, r] = pk(k); const n = key(q + dq, r + dr); if (n === '0,0' || (an.info[n] && an.info[n].turn)) return true; } return false; })();
     html = L`<b>Un barillet vissé</b><br>${an.b2conflict ? L('<span class="t-bad">Un barillet est relié dans le mauvais sens : tout est bloqué.</span>') : linked ? L`<span class="t-ok">Relié au rouage, dans le bon sens.</span>` : L`Reliez-le au rouage du centre, dans le même sens (horaire) : ×${String(barMul(S)).replace('.', ',')}.`}<br><span class="t-sub">${an.twin} / ${an.bars.length} reliés au barillet du centre.</span>`;
   } else if (!UI.hand && S.board[k] && S.board[k].fx) {
     const p = S.board[k], inf = getAn(S).info[k] || {};
     if (p.id === 'cadran') html = L`<b>Le cadran des ${L(p.lbl).toLowerCase()}</b><br>${inf.turn ? L('<span class="t-ok">Entraîné : production ×2.</span>') : L('<span class="t-sub">À l’arrêt : faites venir le rouage jusqu’à lui.</span>')}`;
-    else html = L`<b>La roue ${p.lbl === 'ANNÉE' ? L('de l’année') : p.lbl === 'JOUR' ? L('du jour') : p.lbl === 'DATE' ? L('de la date') : L('du mois')}</b><br>Elle doit tourner dans le sens de sa flèche : ${p.dir > 0 ? 'horaire' : 'antihoraire'}.<br>${!inf.turn ? L('<span class="t-sub">À l’arrêt : faites venir le rouage jusqu’à elle.</span>') : inf.ok ? L('<span class="t-ok">Dans le bon sens : ×1,5.</span>') : L('<span class="t-warn">À l’envers : sans effet. Une roue de plus ou de moins sur le chemin inverse son sens.</span>')}`;
+    else html = L`<b>La roue ${p.lbl === 'ANNÉE' ? L('de l’année') : p.lbl === 'JOUR' ? L('du jour') : p.lbl === 'DATE' ? L('de la date') : L('du mois')}</b><br>Elle doit tourner dans le sens de sa flèche : ${p.dir > 0 ? L('horaire') : L('antihoraire')}.<br>${!inf.turn ? L('<span class="t-sub">À l’arrêt : faites venir le rouage jusqu’à elle.</span>') : inf.ok ? L('<span class="t-ok">Dans le bon sens : ×1,5.</span>') : L('<span class="t-warn">À l’envers : sans effet. Une roue de plus ou de moins sur le chemin inverse son sens.</span>')}`;
     html += L('<br><span class="t-sub">Pièce vissée : elle ne bouge pas.</span>');
   }
   const an = getAn(S);
@@ -3659,7 +3779,7 @@ function showTip(e, k) {
       : st === 'wrong' ? L('<span class="t-warn">Ici, la lune tournerait à l’envers.</span>')
       : st === 'cap' ? L`<span class="t-sub">Extra-plat : ${capOf(S)} roues au plus. Posez-la sur une roue pour la remplacer.</span>`
       : L`Rubis : ${+st.slice(1)} ${plural(+st.slice(1), L('roue voisine'), L('roues voisines'))} produiront ${RB()} % de plus.`;
-    if (S.board[k]) html += L('<br><span class="t-sub">La pièce en place retournera dans la réserve.</span>');
+    if (S.board[k]) html += L('<br><span class="t-sub">La pièce en place retournera dans le tiroir.</span>');
   } else if (S.pont[k]) {
     html = pontTip(k);
   } else if (k === '0,0') {
@@ -3672,7 +3792,7 @@ function showTip(e, k) {
       const per = inf.turn ? inf.val * globalMult(S, an) : 0;
       html = L`<b>Roue ${METALS[p.m].de}</b><br>`;
       html += inf.turn ? `${fmt(per)} ${tw(per)} / s · ${dirTxt}` : an.jam && inf.on ? (an.ratio ? L('<span class="t-bad">Bloquée : deux vitesses se contredisent</span>') : L('<span class="t-bad">Bloquée par le triangle</span>')) : L('<span class="t-sub">Immobile : elle ne touche pas le rouage</span>');
-      if (inf.rub) html += `<br><span class="t-sub">${inf.rub} ${plural(inf.rub, L('rubis voisin'), L('rubis voisins'))} : +${inf.rub * RB()} %</span>`;
+      if (inf.rub) html += L`<br><span class="t-sub">${inf.rub} ${plural(inf.rub, L('rubis voisin'), L('rubis voisins'))} : +${inf.rub * RB()} %</span>`;
       if (inf.tb) html += L`<br><span class="t-sub">Tourbillon voisin : ×2</span>`;
       if (inf.turn && inf.e) html += L`<br><span class="t-ok">Vitesse ${fmtM(inf.vit)} : derrière ${inf.e} ${plural(inf.e, L('pont'), L('ponts'))}</span>`;
       if (inf.turn && inf.sp > 1) html += L('<br><span class="t-ok">Sous le pont : ×2 (pivot tenu des deux côtés)</span>');
@@ -3699,18 +3819,38 @@ function showTip(e, k) {
   }
   tip.innerHTML = html; tip.hidden = false;
   const wr = $('boardWrap').getBoundingClientRect();
-  let x = e.clientX - wr.left + 16, y = e.clientY - wr.top + 16;
+  // positions en pixels non zoomés : tip.style.left est multiplié par l’échelle de l’interface (13/12 : à 135 %, l’infobulle partait à 300 px du curseur)
+  const zt = parseFloat(document.documentElement.style.zoom) || 1, mx = (e.clientX - wr.left) / zt, my = (e.clientY - wr.top) / zt;
+  let x = mx + 16, y = my + 16;
   const tipW = tip.offsetWidth, th = tip.offsetHeight;
-  if (x + tipW > wr.width) x = e.clientX - wr.left - tipW - 12;
-  if (y + th > wr.height) y = e.clientY - wr.top - th - 12;
+  if (x + tipW > wr.width / zt) x = mx - tipW - 12;
+  if (y + th > wr.height / zt) y = my - th - 12;
   tip.style.left = Math.max(0, x) + 'px'; tip.style.top = Math.max(0, y) + 'px';
 }
 function hideTip() { $('tip').hidden = true; }
 
 const crown = $('crown');
-crown.addEventListener('pointerdown', e => { audioInit(); UI.crownPtr = true; S.seen.windTry = true; crown.setPointerCapture(e.pointerId); e.preventDefault(); });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => crown.addEventListener(n, () => { UI.crownPtr = false; }));
+// v4.40 : la couronne se tourne aussi. Molette au-dessus du remontoir ou de la platine, ou geste circulaire sur la couronne (sens horaire) :
+// le ressort se tend cran par cran, avec le clic du rochet. La maintenir, la touche Espace et la manette marchent toujours.
+const CRAN = 0.35, CRAN_TENSION = 0.07;   // un cran tous les 20° environ ; 15 crans tendent le ressort à fond (8 avec la clé de remontoir)
+const cranRemonte = n => { const k = hasTool(S, 'cle') ? 2 : 1; for (let i = 0; i < n && S.tension < 1; i++) { S.tension = Math.min(1, S.tension + CRAN_TENSION * k); UI.windAngle += CRAN / 2.2; SND.ratchet(); } if (S.tension > 0.92) S.seen.wound = true; S.seen.windTry = true; };
+let cranPtr = null, moletteAcc = 0;
+crown.addEventListener('pointerdown', e => { audioInit(); UI.crownPtr = true; S.seen.windTry = true; crown.setPointerCapture(e.pointerId); e.preventDefault();
+  const r = crown.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; cranPtr = { cx, cy, a: Math.atan2(e.clientY - cy, e.clientX - cx), acc: 0 }; });
+crown.addEventListener('pointermove', e => { if (!cranPtr) return; const dx = e.clientX - cranPtr.cx, dy = e.clientY - cranPtr.cy; if (dx * dx + dy * dy < 64) return;   // trop près du centre, l’angle saute
+  const a = Math.atan2(dy, dx); let d = a - cranPtr.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; cranPtr.a = a;
+  if (d > 0) { cranPtr.acc += d; const n = Math.floor(cranPtr.acc / CRAN); if (n) { cranPtr.acc -= n * CRAN; cranRemonte(n); } } });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => crown.addEventListener(n, () => { UI.crownPtr = false; cranPtr = null; }));
 crown.addEventListener('contextmenu', e => e.preventDefault());
+const molette = (e, surPlatine) => {
+  if (e.ctrlKey || !e.deltaY) return;   // Ctrl + molette reste le zoom du navigateur
+  if (surPlatine) { const sc = document.scrollingElement; if (V || sc.scrollHeight > sc.clientHeight + 2) return; }   // pendule en réparation, ou page qui défile (téléphone) : la molette garde son rôle
+  e.preventDefault(); audioInit();
+  moletteAcc += Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1);   // pavé tactile : beaucoup de petits pas, on les cumule
+  const n = Math.min(4, Math.floor(moletteAcc / 50)); if (n) { moletteAcc = 0; cranRemonte(n); }
+};
+document.querySelector('.winder').addEventListener('wheel', e => molette(e, false), { passive: false });
+cv.addEventListener('wheel', e => molette(e, true), { passive: false });
 
 // les touches remappables (réglages → Touches) : stockées dans settings.touches sous la forme de e.key en minuscule, ' ' pour Espace
 const TOUCHES_DEF = { remonter: ' ', carillon: 'c', bandeau: 'b', aide: 'h', livre: 'l', rubis: 'r' };
@@ -3746,8 +3886,9 @@ window.addEventListener('keydown', e => {
   if (k === touche('aide') || k === '?') { openHelp(); return; }
   if (k === touche('livre')) { openLivre(); return; }
   if (k === touche('rubis') && S.tiroir.rubis > 0) { setHand({ k: 'r' }); return; }
-  if (/^[1-9]$/.test(k)) {   // la n-ième roue visible dans « Roues et pierres »
-    const row = shopRows.find(r => r.kind === 'g' && r.keyN === +k); if (!row) return;
+  const chiffre = /^[1-9]$/.test(k) ? +k : (/^(?:Digit|Numpad)([1-9])$/.exec(e.code || '') || [])[1];   // v4.42 : AZERTY sans Maj, et le pavé numérique
+  if (chiffre) {   // la n-ième roue visible dans « Roues et pierres »
+    const row = shopRows.find(r => r.kind === 'g' && r.keyN === +chiffre); if (!row) return;
     const m = row.m; if (S.tiroir.g[m] > 0) setHand({ k: 'g', m }); else if (metalOpen(S, m)) onBuyGear(m); return;
   }
   // le clavier seul sur la platine (mêmes gestes que la manette) : flèches = curseur, Entrée = prendre ou poser, Suppr = ranger
@@ -3886,6 +4027,7 @@ function openPadMenu() {
       <button type="button" class="btn" data-go="aide">Aide et commandes</button>
       <button type="button" class="btn" data-go="reglages">Réglages</button>
       <button type="button" class="btn" data-go="livre">Le livre de l’atelier</button>
+      <button type="button" class="btn" data-go="prod">Le détail de la production</button>
       <button type="button" class="btn" data-go="son">${S.settings.mute ? L('Remettre le son') : L('Couper le son')}</button>
     </div>
     <p class="muted">${PB('A')} choisit, ${PB('B')} ferme.</p>`, b => {
@@ -3893,7 +4035,7 @@ function openPadMenu() {
     b.querySelectorAll('[data-go]').forEach(x => x.addEventListener('click', () => {
       const g = x.dataset.go; closeDlg();
       if (g === 'son') { $('btnSound').click(); return; }
-      setTimeout(() => { if (g === 'aide') openHelp(); else if (g === 'reglages') openSettings(); else if (g === 'livre') openLivre(); }, 0);   // après l’événement de fermeture de la précédente
+      setTimeout(() => { if (g === 'aide') openHelp(); else if (g === 'reglages') openSettings(); else if (g === 'livre') openLivre(); else if (g === 'prod') openProd(); }, 0);   // après l’événement de fermeture de la précédente
     }));
   });
 }
@@ -4012,12 +4154,12 @@ function renderTiroir() {
     if (x.it.k === 'g') {
       const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'sell'; sb.textContent = L('Revendre');
       sb.title = L`Revendre une roue pour ${fmt(gearRefund(S, x.it.m))} tics (son prix d’achat)`;
-      sb.addEventListener('click', () => { const g = sellGear(S, x.it.m); if (g) { SND.buy(); clearUndo(); if (UI.hand && !tiroirCount(S, UI.hand)) setHand(null); refreshAll(); } });
+      sb.addEventListener('click', () => { const g = sellGear(S, x.it.m); if (g) { SND.sell(); clearUndo(); if (UI.hand && !tiroirCount(S, UI.hand)) setHand(null); refreshAll(); } });
       b.appendChild(sb);
     } else if (isPont(x.it)) {
       const t = S.tiroir[x.it.k], sb = document.createElement('button'); sb.type = 'button'; sb.className = 'sell'; sb.textContent = L('Revendre');
       sb.title = L`Revendre pour ${fmt(t[t.length - 1] || 0)} tics (le prix payé)`;
-      sb.addEventListener('click', () => { const g = sellPont(S, x.it.k); if (g) { SND.buy(); clearUndo(); if (UI.hand && !tiroirCount(S, UI.hand)) setHand(null); refreshAll(); } });
+      sb.addEventListener('click', () => { const g = sellPont(S, x.it.k); if (g) { SND.sell(); clearUndo(); if (UI.hand && !tiroirCount(S, UI.hand)) setHand(null); refreshAll(); } });
       b.appendChild(sb);
     }
     box.appendChild(b);
@@ -4036,6 +4178,82 @@ $('btnPlan').addEventListener('click', () => {
   }
   if (n) { SND.place(); if (UI.hand && !tiroirCount(S, UI.hand)) UI.hand = null; afterBoardChange(); refreshAll(); }
   else UI.undo.pop();
+});
+/* v4.42 (22/12) : « Racheter selon le plan ». Après une révision, il fallait un clic par roue et par rubis pour retrouver sa platine (trente à soixante clics,
+   à chaque révision). Un geste rachète et repose tout ce que le dernier plan demande et que la bourse permet : de la pièce la moins chère à la plus chère,
+   et seulement là où elle sert tout de suite (une roue qui tournera, un rubis contre une roue, un pont sur son axe). On reclique quand les tics reviennent.
+   Les améliorations ne sont pas dans le plan : elles restent à la main. L’équilibre ne bouge pas : ce sont les mêmes achats, aux mêmes prix. */
+function planVeut(S) {   // ce que le dernier plan attend encore : les pivots vides, par sorte de pièce
+  const v = { n: 0, g: METALS.map(() => []), r: [], G: [], p: [] };
+  // le plan n’est « dû » que tant que la platine porte moins de pièces de cette sorte que lui : un joueur qui a déplacé ses roues ailleurs ne se voit rien proposer
+  const du = { g: METALS.map(() => 0), r: 0, G: 0, p: 0 };
+  for (const k in S.plan || {}) { const p = S.plan[k]; if (p.k === 'g') du.g[p.m]++; else if (p.k === 'r') du.r++; }
+  for (const k in S.board) { const p = S.board[k]; if (p.k === 'g') du.g[p.m]--; else if (p.k === 'r') du.r--; }
+  for (const k in S.planPont || {}) if (PONT_PIECES[S.planPont[k]]) du[S.planPont[k]]++;
+  for (const k in S.pont || {}) du[S.pont[k].k]--;
+  for (const k in S.plan || {}) { if (S.board[k] || !placeable(S, k)) continue; const p = S.plan[k]; if (p.k === 'g' && metalOpen(S, p.m) && du.g[p.m] > 0) v.g[p.m].push(k); else if (p.k === 'r' && rubisOpen(S) && du.r > 0) v.r.push(k); }
+  if (pontOpen(S)) for (const k in S.planPont || {}) { const kind = S.planPont[k]; if (S.pont[k] || !PONT_PIECES[kind] || du[kind] <= 0) continue; v[kind].push(k); }
+  METALS.forEach((m, i) => { v.n += Math.min(v.g[i].length, Math.max(0, du.g[i])); });
+  v.n += Math.min(v.r.length, Math.max(0, du.r)) + Math.min(v.G.length, Math.max(0, du.G)) + Math.min(v.p.length, Math.max(0, du.p));
+  return v;
+}
+function planCandidats(S, v) {   // les sortes de pièces attendues, de la moins chère à la plus chère (0 : déjà dans le tiroir)
+  const c = [];
+  METALS.forEach((m, i) => { if (v.g[i].length) c.push({ c: S.tiroir.g[i] > 0 ? 0 : gearCost(S, i), it: { k: 'g', m: i }, ks: v.g[i] }); });
+  if (v.r.length) c.push({ c: S.tiroir.rubis > 0 ? 0 : rubisCost(S), it: { k: 'r' }, ks: v.r });
+  for (const kind of ['G', 'p']) { const enReserve = (S.tiroir[kind] || []).length > 0; if (v[kind].length && (enReserve || kind === 'p' || grandesN(S) < grandesMax(S))) c.push({ c: enReserve ? 0 : pontCost(S, kind), it: { k: kind }, ks: v[kind] }); }
+  return c.sort((a, b) => a.c - b.c);
+}
+function planPivotUtile(S, it, ks) {   // le pivot du plan où cette pièce sert tout de suite, sans bloquer le mouvement ; null s’il n’y en a pas encore
+  const parDistance = ks.slice().sort((a, b) => hexDist(...pk(a)) - hexDist(...pk(b)));
+  let attente = null;   // une roue qui ne tourne pas encore, mais qui porte une pièce du pont prévue par le plan (l’îlot rapide ne tourne que par son pignon)
+  for (const k of parDistance) {
+    if (isPont(it)) {
+      if (pontBlock(S, k, it.k) || (it.k === 'p' && !pontEngaged(S, k, 'p'))) continue;
+      S.pont[k] = { k: it.k, paid: 0 }; const a = analyze(S); delete S.pont[k];
+      if (!a.jam) return k;
+    } else if (it.k === 'r') {
+      const [q, r] = pk(k); if (DIRS.some(([dq, dr]) => { const p = S.board[key(q + dq, r + dr)]; return p && p.k === 'g'; })) return k;
+    } else {
+      S.board[k] = { k: 'g', m: it.m }; const a = analyze(S); delete S.board[k];
+      if (a.jam) continue;
+      if (a.info[k] && a.info[k].turn) return k;
+      if (!attente && S.planPont && S.planPont[k] && !S.pont[k] && (S.planPont[k] !== 'p' || pontEngaged(S, k, 'p'))) attente = k;
+    }
+  }
+  return attente;
+}
+function rachatPlan(S) {   // achète et pose ; rend { n, cout, cles }. Sert aussi aux contrôles, sur une copie de la partie.
+  const cles = []; let cout = 0;
+  for (let garde = 0; garde < 400; garde++) {
+    let fait = false;
+    for (const x of planCandidats(S, planVeut(S))) {
+      if (x.c > S.tics) break;
+      const k = planPivotUtile(S, x.it, x.ks); if (!k) continue;
+      if (x.c > 0 && !(x.it.k === 'g' ? buyGear(S, x.it.m) : x.it.k === 'r' ? buyRubis(S) : buyPont(S, x.it.k))) continue;
+      if (!place(S, k, x.it)) return { n: cles.length, cout: cout + x.c, cles };   // ne devrait pas arriver : la pièce reste dans le tiroir, on s’arrête là
+      cout += x.c; cles.push(k); fait = true; break;
+    }
+    if (!fait) break;
+  }
+  dirty(S);
+  return { n: cles.length, cout, cles };
+}
+function renderRachat() {
+  const b = $('btnRachat'), v = !V && S.plan ? planVeut(S) : null;
+  if (!v || !v.n) { if (!b.hidden) b.hidden = true; return; }
+  const t = v.n > 1 ? L`Racheter selon le plan · ${v.n} pièces` : L('Racheter selon le plan · 1 pièce');
+  if (b.textContent !== t) b.textContent = t;
+  const peut = planCandidats(S, v).some(x => x.c <= S.tics);
+  b.classList.toggle('can', peut); b.title = peut ? L('Un seul geste pour racheter et reposer tout ce que le dernier plan demande et que vos tics permettent.') : L('Pas encore assez de tics pour la pièce suivante du plan.');
+  if (b.hidden) b.hidden = false;
+}
+$('btnRachat').addEventListener('click', () => {
+  audioInit(); const P0 = rateNow(), r = rachatPlan(S);
+  if (!r.n) { SND.nope(); flashHint(L('Pas encore assez de tics pour la pièce suivante du plan, ou elle ne tournerait pas encore.')); return; }
+  SND.buy(); SND.place(); clearUndo(); if (UI.hand && !tiroirCount(S, UI.hand)) UI.hand = null;
+  afterBoardChange(); feedback(r.cles, P0, r.cles[r.cles.length - 1]); refreshAll();
+  toast(r.n > 1 ? L`${r.n} pièces rachetées et reposées pour ${fmt(r.cout)} tics.` : L`Une pièce rachetée et reposée pour ${fmt(r.cout)} tics.`, 3600);
 });
 function renderComps() {
   const box = $('compChips'); const an = getAn(S); const parts = [];
@@ -4067,7 +4285,7 @@ function hintNow() {
   }
   if (UI.engrave) return { text: L`Burin en main : cliquez un pivot pour le graver (${S.grav.length} / ${gravCount(S)}). Échap pour ranger le burin.`, cls: '' };
   const an = getAn(S);
-  if (an.b2conflict) return { text: S.cal ? L('Un barillet vissé est relié dans le mauvais sens : tout est bloqué. Chaque barillet doit tourner dans le sens horaire, comme celui du centre.') : L('Le second barillet est relié au premier dans le mauvais sens : tout est bloqué. Il doit tourner dans le sens horaire, comme le premier.'), cls: 'bad' };
+  if (an.b2conflict) return { text: S.cal ? L('Un barillet vissé est relié dans le mauvais sens : tout est bloqué. Chaque barillet doit tourner dans le sens horaire, comme celui du centre.') : L('Le second barillet est relié au premier dans le mauvais sens : il reste débrayé, sans effet. Il doit tourner dans le sens horaire, comme le premier.'), cls: 'bad' };
   if (an.jam && an.ratio) return { text: L('Le rouage se contredit : une roue devrait tourner à deux vitesses (entourées de rouge). Une sortie du pont ne doit pas rester reliée à l’entrée : enlevez la roue qui fait le lien.'), cls: 'bad' };
   if (an.jam) return { text: L('Le mouvement est bloqué : trois roues qui se touchent en triangle ne peuvent pas tourner. Déplacez l’une des roues entourées de rouge.'), cls: 'bad' };
   if (an.moonWrong) return { text: L('La lune tourne à l’envers. Placez-la là où les roues tournent dans le sens horaire, comme le barillet.'), cls: 'warn' };
@@ -4079,7 +4297,7 @@ function hintNow() {
   }
   if (S.carReady && an.car && S.hours < 10) return { text: L`Le carillon est prêt : cliquez dessus, ou appuyez sur ${nomTouche(touche('carillon'))}.`, cls: '' };
   const waiting = S.comps.find(id => !compOnBoard(S, id));
-  if (waiting && !(UI.hand && UI.hand.k === 'c')) return { text: L`${COMPS[waiting].nom} attend dans la réserve : cliquez dessus, puis posez la pièce contre une roue qui tourne.`, cls: 'warn' };
+  if (waiting && !(UI.hand && UI.hand.k === 'c')) return { text: L`${COMPS[waiting].nom} attend dans le tiroir : cliquez dessus, puis posez la pièce contre une roue qui tourne.`, cls: 'warn' };
   if (S.settings.hints) {
     if (!an.gears && !UI.hand && !S.tiroir.g.some(x => x)) return { text: S.tics >= gearCost(S, 0) ? L('Achetez une roue de laiton dans « Roues et pierres ».') : L('Le barillet attend ses premières roues.'), cls: '' };
     if (!an.gears && UI.hand) return { text: L('Posez la roue sur un pivot qui touche le barillet, au centre de la platine.'), cls: '' };
@@ -4089,8 +4307,9 @@ function hintNow() {
     if (UI.hand) return { text: L('Les pivots verts font tourner la roue, les rouges bloqueraient le mouvement. Échap ou clic droit pour la reposer.'), cls: '' };
     if (pontOpen(S) && !an.ponts && !grandesN(S) && !S.seen.pontHint && S.hours < PONT_HEURE + 2) return { text: L('Les ponts sont ouverts : une grande roue (48 dents) triple la vitesse des roues qu’elle entraîne par ses pignons. Voyez « Roues et pierres ».'), cls: '' };
     if (an.idle && !S.seen.idleOk) return { text: L('Une roue qui ne touche pas le rouage reste immobile : glissez-la contre une roue qui tourne.'), cls: '' };
-    if (an.turning && !S.seen.wound) return { text: L`Maintenez la couronne, ou la touche ${nomTouche(touche('remonter'))} : le ressort se tend et tout tourne plus vite.`, cls: '' };
+    if (an.turning && !S.seen.wound) return { text: SOURIS && !UI.padActive ? L`Remontez le ressort : tournez la molette de la souris sur la platine, ou maintenez la touche ${nomTouche(touche('remonter'))}. Tout tourne plus vite.` : L`Maintenez la couronne, ou la touche ${nomTouche(touche('remonter'))} : le ressort se tend et tout tourne plus vite.`, cls: '' };
     if (S.hours >= 4 && !S.seen.revHint && S.revisions === 0 && revGain(S) >= 5) return { text: L('Une révision rapporterait des ressorts d’or : voyez la colonne de droite.'), cls: '' };
+    if (revOpen(S) && S.revisions > 0 && revMoment(S) === 'bon' && (S.hours < 12 || S.cal)) return { text: L('Une révision doublerait la production : c’est le bon moment (colonne de droite, « Révision »).'), cls: '' };
   }
   if (UI.zone === 'col' && S.settings.hints) return { text: L`Colonne : croix pour aller de bouton en bouton, ${PB('A')} pour choisir, ${PB('B')} ou gauche pour revenir à la platine, ${PB('LB')} et ${PB('RB')} pour changer d’onglet.`, cls: '' };
   if (UI.kbFocus && S.settings.hints && !UI.hand) return { text: UI.padActive ? L`Manette : croix ou stick pour le curseur, ${PB('A')} pour prendre ou poser, ${PB('X')} pour ranger, ${PB('Y')} pour prendre au tiroir, gâchette pour remonter, droite au bord pour la colonne.` : L`Clavier : flèches pour déplacer le curseur, Entrée pour prendre ou poser, Suppr pour ranger, ${nomTouche(touche('remonter'))} pour remonter.`, cls: '' };
@@ -4110,11 +4329,12 @@ const seenRow = id => !!(S.seen.rows && S.seen.rows[id]);
 function renderShop() {
   const G = gains(), an = getAn(S), gm = globalMult(S, an, false);
   const freeCells = cellsWithin(S.ring).some(([q, r]) => { const k = key(q, r); return placeable(S, k) && !S.board[k]; });
-  const placeGain = (list, what) => {
-    const best = list && list[0];
+  const placeGain = (list, what, m) => {
+    const best = list && list[0], remp = m != null && G.remp && G.remp[m];
     if (an.jam) return [L('Débloquez d’abord le mouvement'), true];
     if (what === L('la ferait tourner') && capBlocks(S, '', { k: 'g' })) return [L`Extra-plat : ${capOf(S)} roues au plus, posez-la à la place d’une roue moins utile`, true];
     if (best) return [L`→ +${fmt(best[1] * gm)} / s au meilleur pivot`, false];
+    if (remp) return [L`→ +${fmt(remp[1] * gm)} / s en remplaçant une roue ${METALS[remp[2]].de}`, false];   // v4.42 : posée sur une roue d’un métal moins bon
     return [freeCells ? L`Aucun pivot libre ne ${what}` : L('Platine pleine : remplacez une pièce moins utile'), true];
   };
   let keyN = 0;
@@ -4130,13 +4350,13 @@ function renderShop() {
       const c = gearCost(S, r.m), can = S.tics >= c;
       const placed = Object.values(S.board).filter(p => p.k === 'g' && p.m === r.m).length;
       const vv = m.v * Math.pow(K.tailleMul, S.up['taille' + r.m]); r.sb.textContent = L`${fmt(vv)} ${tw(vv)} / s de base · ${placed} ${plural(placed, L('posée'), L('posées'))}`;
-      const [t, none] = placeGain(G.g[r.m], L('la ferait tourner')); setGain(r, t, none);
+      const [t, none] = placeGain(G.g[r.m], L('la ferait tourner'), r.m); setGain(r, t, none);
       r.bt.innerHTML = L`${fmt(c)}<small>tics</small>`; r.bt.classList.toggle('can', can); r.bt.title = can ? (r.keyN <= 9 ? L('Acheter (touche ') + r.keyN + ')' : L('Acheter')) : L`Il manque ${fmt(c - S.tics)} tics`;
     } else if (r.kind === 'P') {
       const kind = r.pk, open = pontOpen(S);
       r.row.classList.toggle('locked', !open); r.bt.hidden = !open; r.lk.hidden = open;
       r.nw.hidden = !open || seenRow(r.id);
-      if (!open) { r.lk.textContent = L('Heure ') + HEURES[PONT_HEURE - 1].n; r.sb.textContent = kind === 'G' ? L('48 dents : triple la vitesse de ses pignons') : L('Relie une grande roue à la roue du dessous'); setGain(r, '', true); continue; }
+      if (!open) { r.lk.textContent = L('Heure ') + HEURES[PONT_HEURE - 1].n; r.sb.textContent = kind === 'G' ? L('48 dents : triple la vitesse de ses pignons') : L('Il relie une grande roue à la roue du dessous'); setGain(r, '', true); continue; }
       const c = pontCost(S, kind), can = S.tics >= c, full = kind === 'G' && grandesN(S) >= grandesMax(S);
       r.sb.textContent = kind === 'G' ? L`48 dents · ${grandesN(S)} / ${grandesMax(S)} · ses pignons tournent ×3` : L`16 dents · ${S.ownedPont.p} ${plural(S.ownedPont.p, L('acheté'), L('achetés'))}`;
       const opt = G.P && G.P[kind];
@@ -4185,6 +4405,11 @@ function renderShop() {
       ? L`Réviser maintenant rapporte +${fmt(g)} ${plural(g, L('ressort'), L('ressorts'))} d’or : la production passera de ${fmtM(springMult(S))} à ${fmtM(1 + K.springBonus * (S.springs + g))}. Le ressort suivant viendra à ${fmt(nextSpringAt(S))} tics produits depuis la dernière révision.`
       : L`Chaque ressort d’or ajoute 10 % de production pour toujours. Le premier viendra à ${fmt(nextSpringAt(S))} tics produits depuis la dernière révision.`;
     $('btnRev').disabled = g < 1;
+    // le conseil, sous les chiffres, et le bouton qui s’allume au bon moment
+    const mo = revMoment(S), pct = Math.round((revRatio(S) - 1) * 100);
+    const conseil = mo === 'bon' ? L('C’est le bon moment : la production doublerait au moins.') : mo === 'possible' ? L`Possible, mais attendre rapporte encore : la production ne gagnerait que ${pct} %.` : mo === 'tot' ? L`Trop tôt : la production ne gagnerait que ${pct} %.` : '';
+    if ($('revConseil').textContent !== conseil) $('revConseil').textContent = conseil;
+    $('revConseil').className = 'revconseil ' + mo; $('btnRev').classList.toggle('bon', mo === 'bon');
   }
 }
 function renderTop() {
@@ -4196,9 +4421,9 @@ function renderTop() {
   $('tmult').textContent = fmtM(tensionMult(S));
   $('tfill').style.width = (S.tension * 100).toFixed(1) + '%';
   const fl = an.echap ? echapFloor(S) : 0; const fe = $('tfloor'); fe.hidden = !an.echap; fe.style.left = L`calc(${(fl * 100).toFixed(1)}% - 1.5px)`;
-  $('tsub').textContent = an.echap ? (fl >= 1 ? L('L’échappement garde le ressort tendu au maximum') : L`L’échappement garde au moins ${Math.round(fl * 100)} % · maintenir la couronne pour plus`)
+  $('tsub').textContent = an.echap ? (fl >= 1 ? L('L’échappement garde le ressort tendu au maximum') : SOURIS && !UI.padActive ? L`L’échappement garde au moins ${Math.round(fl * 100)} % · molette ou couronne pour plus` : L`L’échappement garde au moins ${Math.round(fl * 100)} % · maintenir la couronne pour plus`)
     : !S.cal && compOnBoard(S, 'echappement') ? L('L’échappement est à l’arrêt : posez-le contre une roue qui tourne')   // v4.38 : posé mais pas entraîné
-    : L`Maintenir la couronne ou la touche ${nomTouche(touche('remonter'))} pour remonter`;
+    : SOURIS && !UI.padActive ? L`Remonter : molette de la souris, couronne maintenue ou touche ${nomTouche(touche('remonter'))}` : L`Maintenir la couronne ou la touche ${nomTouche(touche('remonter'))} pour remonter`;
   // la Grande Horloge, ou la montre du calibre en cours
   const C = calOf(S);
   if ($('dial').hasAttribute('hidden') !== !!C) { $('dial').toggleAttribute('hidden', !!C); $('calWatch').toggleAttribute('hidden', !C); }
@@ -4224,7 +4449,7 @@ function renderTop() {
   } else updateDial();
   if (C) { /* déjà rempli */ }
   else if (S.hours >= 12) { $('nextT').textContent = L('La Grande Horloge est achevée'); $('nextG').textContent = L('Le cabinet des calibres est ouvert : montez votre premier calibre dans l’onglet Calibres.'); $('nextP').style.width = '100%'; $('nextR').textContent = ''; }
-  else if (DEMO && S.hours >= DEMO_HOURS) { $('nextT').textContent = L('Fin de la démo'); $('nextG').textContent = L`Le jeu complet continue : les heures ${HEURES[DEMO_HOURS].n} à XII, neuf calibres, 180 pendules et les outils de l’atelier.`; $('nextP').style.width = '100%'; $('nextR').textContent = L`${fmt(S.lifeTotal)} tics produits · le mouvement continue de tourner`; }
+  else if (DEMO && S.hours >= DEMO_HOURS) { $('nextT').textContent = L('Fin de la démo'); $('nextG').textContent = L`Le jeu complet continue : les heures ${HEURES[DEMO_HOURS].n} à XII, huit calibres, 180 pendules et les outils de l’atelier.`; $('nextP').style.width = '100%'; $('nextR').textContent = L`${fmt(S.lifeTotal)} tics produits · le mouvement continue de tourner`; }
   else {
     const h = HEURES[S.hours];
     $('nextT').textContent = L`Heure ${h.n} · ${h.titre}`;
@@ -4237,7 +4462,7 @@ function renderTop() {
   const crownRot = $('crownRot'); crownRot.setAttribute('transform', `rotate(${(UI.windAngle * 180 / Math.PI * 2.2) % 360} 32 32)`);
 }
 function applyEra() { document.body.style.backgroundColor = ERAS[eraOf(S)].mat; }
-function refreshAll() { renderTop(); renderShop(); renderTiroir(); renderComps(); renderCmds(); renderReps(); renderAtelier(); renderCalibres(); renderTabs(); renderHint(); }
+function refreshAll() { renderTop(); renderShop(); renderTiroir(); renderRachat(); renderComps(); renderCmds(); renderReps(); renderAtelier(); renderCalibres(); renderTabs(); renderHint(); }
 
 /* =====================================================================
    8 bis. Le comptoir (commandes), les réparations, l’atelier
@@ -4278,69 +4503,69 @@ const need = (n, of, word) => [n >= of, `${n} / ${of} ${word}`];
 const turnN = an => an.jam ? 0 : an.turning;
 // Chaque commande : un client (métier), une difficulté (1 à 3 = réputation gagnée), quand elle arrive [heure, avancée dans l’heure], le test.
 const CMDS = [
-  { id: 'c01', cl: L('La boulangère'), d: 1, at: [0, .3], t: L('Une petite pendule pour la boutique : 4 roues qui tournent.'), f: an => need(turnN(an), 4, 'roues') },
+  { id: 'c01', cl: L('La boulangère'), d: 1, at: [0, .3], t: L('Une petite pendule pour la boutique : 4 roues qui tournent.'), f: an => need(turnN(an), 4, L('roues')) },
   { id: 'c02', cl: L('Le facteur'), d: 1, at: [0, .7], t: L('Deux roues qui tournent sans toucher le barillet : elles sont entraînées par d’autres roues.'), f: an => need(turningKeys(an).filter(k => hexDist(...pk(k)) > 1).length, 2, L('roues loin du barillet')) },
   { id: 'c03', cl: L('La fleuriste'), d: 1, at: [1, .2], t: L('Deux roues de cuivre qui tournent.'), f: an => need(turningKeys(an, 1).length, 2, L('roues de cuivre')) },
   { id: 'c04', cl: L('Le maître d’école'), d: 1, at: [1, .6], t: L('Six roues qui tournent, et aucune roue immobile sur la platine.'), f: an => { const n = turnN(an); return [n >= 6 && !an.idle, L`${n} / 6 roues · ${an.idle} immobile${an.idle > 1 ? 's' : ''}`]; } },
-  { id: 'c05', cl: 'L’aubergiste', d: 2, at: [1, .85], t: L('Trois roues alignées qui tournent. Astuce : rien ne doit toucher leurs flancs.'), f: an => need(lineMax(an), 3, L('alignées')) },
-  { id: 'c06', cl: L('La couturière'), d: 1, at: [2, .25], t: L('Deux rubis, chacun touchant au moins 2 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 2).length, 2, 'rubis') },
-  { id: 'c07', cl: L('Le notaire'), d: 2, at: [2, .6], dyn: 2, t: L('Une montre sobre : aussi bien qu’aujourd’hui, avec moins de roues.') },
+  { id: 'c05', cl: L('L’aubergiste'), d: 2, at: [1, .85], t: L('Trois roues alignées qui tournent. Astuce : rien ne doit toucher leurs flancs.'), f: an => need(lineMax(an), 3, L('alignées')) },
+  { id: 'c06', cl: L('La couturière'), d: 1, at: [2, .25], t: L('Deux rubis, chacun touchant au moins 2 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 2).length, 2, L('rubis')) },
+  { id: 'c07', cl: L('Le notaire'), d: 2, at: [2, .6], dyn: 2, t: L('Une montre sobre : autant de tics qu’aujourd’hui, avec moins de roues.') },
   { id: 'c08', cl: L('Le chef de gare'), d: 1, at: [3, .2], t: L('L’échappement entraîné, et 8 roues qui tournent.'), f: an => { const n = turnN(an), e = !!compTurning(an, 'echappement'); return [n >= 8 && e, L`${n} / 8 roues · échappement ${e ? L('entraîné') : L('à l’arrêt')}`]; } },
   { id: 'c09', cl: L('La cartographe'), d: 2, at: [3, .5], t: L('Une platine symétrique : chaque roue a sa jumelle du même métal à l’opposé du barillet. Au moins 6 roues qui tournent.'), f: an => { const n = turnN(an), s = symmetric(); return [s && n >= 6, L`${s ? L('symétrique') : L('pas symétrique')} · ${n} / 6 roues`]; } },
   { id: 'c10', cl: L('Le pharmacien'), d: 2, at: [3, .8], t: L('Un serpent : aucune roue ne touche plus de deux pièces qui tournent. Au moins 7 roues.'), f: an => { const n = turnN(an), m = maxDegree(an); return [n >= 7 && m <= 2, L`${n} / 7 roues · contacts max ${m} / 2`]; } },
-  { id: 'c11', cl: 'L’organiste', d: 1, at: [4, .15], t: L('Douze roues qui tournent.'), f: an => need(turnN(an), 12, 'roues') },
+  { id: 'c11', cl: L('L’organiste'), d: 1, at: [4, .15], t: L('Douze roues qui tournent.'), f: an => need(turnN(an), 12, L('roues')) },
   { id: 'c12', cl: L('La sonneuse de cloches'), d: 2, at: [4, .4], t: L('Une couronne autour du barillet : 3 roues qui tournent et 3 rubis, en alternance.'), f: () => { const ok = [0, 1].some(o => RING1.every((k, i) => { const p = S.board[k]; return (i % 2 === o) ? p && p.k === 'g' && getAn(S).info[k].turn : p && p.k === 'r'; })); return [ok, ok ? L('couronne complète') : L('couronne incomplète')]; } },
   { id: 'c13', cl: L('La juge'), d: 2, at: [4, .65], t: L('L’équilibre : autant de roues dans chaque sens, au moins 10 roues qui tournent.'), f: an => { const a = dirCount(an, 1), b = dirCount(an, -1); return [a === b && a + b >= 10, L`${a} dans le sens horaire · ${b} dans l’autre`]; } },
   { id: 'c14', cl: L('Le capitaine'), d: 3, at: [4, .85], t: L('Cinq roues alignées qui tournent.'), f: an => need(lineMax(an), 5, L('alignées')) },
   { id: 'c15', cl: L('Le forgeron'), d: 1, at: [5, .2], t: L('Quatre roues d’acier qui tournent.'), f: an => need(turningKeys(an, 2).length, 4, L('roues d’acier')) },
-  { id: 'c16', cl: L('La banquière'), d: 2, at: [5, .5], dyn: 3, t: L('Un mouvement économe : aussi bien qu’aujourd’hui, avec moins de roues.') },
+  { id: 'c16', cl: L('La banquière'), d: 2, at: [5, .5], dyn: 3, t: L('Un mouvement économe : autant de tics qu’aujourd’hui, avec moins de roues.') },
   { id: 'c17', cl: L('Le sonneur'), d: 3, at: [5, .8], t: L('Ni laiton ni cuivre sur la platine, et 12 roues qui tournent.'), f: an => { const low = Object.values(S.board).filter(p => p.k === 'g' && p.m < 2).length, n = turnN(an); return [!low && n >= 12, L`${n} / 12 roues · ${low} en laiton ou cuivre`]; } },
-  { id: 'c18', cl: 'L’astronome', d: 1, at: [6, .15], t: L('La lune tourne dans le sens horaire.'), f: an => [an.moon, an.moon ? L('la lune tourne') : L('la lune ne tourne pas dans le bon sens')] },
+  { id: 'c18', cl: L('L’astronome'), d: 1, at: [6, .15], t: L('La lune tourne dans le sens horaire.'), f: an => [an.moon, an.moon ? L('la lune tourne') : L('la lune ne tourne pas dans le bon sens')] },
   { id: 'c19', cl: L('Le poète'), d: 2, at: [6, .5], t: L('La lune et l’échappement se touchent, et tournent.'), f: an => { const a = compTurning(an, 'lune'), b = compTurning(an, 'echappement'); const ok = !!(a && b && hexDist(pk(a)[0] - pk(b)[0], pk(a)[1] - pk(b)[1]) === 1); return [ok, ok ? L('ils se touchent') : L('pas encore')]; } },
   { id: 'c20', cl: L('La danseuse'), d: 3, at: [6, .8], t: L('Une platine symétrique avec au moins 14 roues qui tournent.'), f: an => { const n = turnN(an), s = symmetric(); return [s && n >= 14, L`${s ? L('symétrique') : L('pas symétrique')} · ${n} / 14 roues`]; } },
   { id: 'c21', cl: L('Le maire'), d: 1, at: [7, .15], t: L('Le carillon tourne et touche deux roues d’acier.'), f: an => { const k = compTurning(an, 'carillon'); const n = k ? neighGears(an, k, 2) : 0; return need(n, 2, L('roues d’acier contre le carillon')); } },
   { id: 'c22', cl: L('L’horlogère rivale'), d: 2, at: [7, .5], t: L('Un long serpent : aucune roue ne touche plus de deux pièces qui tournent. Au moins 14 roues.'), f: an => { const n = turnN(an), m = maxDegree(an); return [n >= 14 && m <= 2, L`${n} / 14 roues · contacts max ${m} / 2`]; } },
-  { id: 'c23', cl: L('Le collectionneur'), d: 3, at: [7, .8], t: L('Cinq rubis, chacun touchant au moins 4 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 4).length, 5, 'rubis') },
+  { id: 'c23', cl: L('Le collectionneur'), d: 3, at: [7, .8], t: L('Cinq rubis, chacun touchant au moins 4 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 4).length, 5, L('rubis')) },
   { id: 'c24', cl: L('La comtesse'), d: 1, at: [8, .15], t: L('Trois roues d’argent qui tournent.'), f: an => need(turningKeys(an, 3).length, 3, L('roues d’argent')) },
   { id: 'c25', cl: L('Le géomètre'), d: 2, at: [8, .5], t: L('Six roues alignées qui tournent.'), f: an => need(lineMax(an), 6, L('alignées')) },
-  { id: 'c26', cl: 'L’ambassadeur', d: 3, at: [8, .8], t: L('L’équilibre parfait : autant de roues dans chaque sens, au moins 20 roues.'), f: an => { const a = dirCount(an, 1), b = dirCount(an, -1); return [a === b && a + b >= 20, L`${a} dans le sens horaire · ${b} dans l’autre`]; } },
+  { id: 'c26', cl: L('L’ambassadeur'), d: 3, at: [8, .8], t: L('L’équilibre parfait : autant de roues dans chaque sens, au moins 20 roues.'), f: an => { const a = dirCount(an, 1), b = dirCount(an, -1); return [a === b && a + b >= 20, L`${a} dans le sens horaire · ${b} dans l’autre`]; } },
   { id: 'c27', cl: L('Le régleur'), d: 1, at: [9, .15], t: L('Le tourbillon touche trois roues qui tournent.'), f: an => { const k = compTurning(an, 'tourbillon'); return need(k ? neighGears(an, k) : 0, 3, L('roues contre le tourbillon')); } },
-  { id: 'c28', cl: 'L’inventeuse', d: 2, at: [9, .5], dyn: 5, t: L('Un chef-d’œuvre d’économie : aussi bien qu’aujourd’hui, avec beaucoup moins de roues.') },
+  { id: 'c28', cl: L('L’inventeuse'), d: 2, at: [9, .5], dyn: 5, t: L('Un chef-d’œuvre d’économie : autant de tics qu’aujourd’hui, avec beaucoup moins de roues.') },
   { id: 'c29', cl: L('Le grand maître'), d: 3, at: [9, .8], t: L('Le tourbillon touche trois roues d’argent qui tournent.'), f: an => { const k = compTurning(an, 'tourbillon'); return need(k ? neighGears(an, k, 3) : 0, 3, L('roues d’argent contre le tourbillon')); } },
   { id: 'c30', cl: L('Le joaillier'), d: 1, at: [10, .15], t: L('Deux roues d’or qui tournent.'), f: an => need(turningKeys(an, 4).length, 2, L('roues d’or')) },
   { id: 'c31', cl: L('La mécène'), d: 2, at: [10, .5], t: L('Quatre métaux différents qui tournent ensemble.'), f: an => need(an.metals, 4, L('métaux')) },
-  { id: 'c32', cl: 'L’archiviste', d: 3, at: [10, .8], t: L('Une platine symétrique avec au moins 24 roues qui tournent.'), f: an => { const n = turnN(an), s = symmetric(); return [s && n >= 24, L`${s ? L('symétrique') : L('pas symétrique')} · ${n} / 24 roues`]; } },
+  { id: 'c32', cl: L('L’archiviste'), d: 3, at: [10, .8], t: L('Une platine symétrique avec au moins 24 roues qui tournent.'), f: an => { const n = turnN(an), s = symmetric(); return [s && n >= 24, L`${s ? L('symétrique') : L('pas symétrique')} · ${n} / 24 roues`]; } },
   { id: 'c33', cl: L('Le cosmographe'), d: 1, at: [11, .15], t: L('Le planétaire tourne avec les cinq métaux.'), f: an => { const p = !!compTurning(an, 'planetaire'); return [p && an.metals >= 5, L`planétaire ${p ? L('entraîné') : L('à l’arrêt')} · ${an.metals} / 5 métaux`]; } },
-  { id: 'c34', cl: 'L’architecte', d: 2, at: [11, .5], t: L('Toutes les complications tournent en même temps.'), f: an => { const n = S.comps.filter(id => compTurning(an, id)).length; return need(n, S.comps.length, 'complications'); } },
+  { id: 'c34', cl: L('L’architecte'), d: 2, at: [11, .5], t: L('Toutes les complications tournent en même temps.'), f: an => { const n = S.comps.filter(id => compTurning(an, id)).length; return need(n, S.comps.length, L('complications')); } },
   { id: 'c35', cl: L('Le doyen des horlogers'), d: 3, at: [11, .8], t: L('Le plus long serpent : aucune roue ne touche plus de deux pièces qui tournent. Au moins 24 roues.'), f: an => { const n = turnN(an), m = maxDegree(an); return [n >= 24 && m <= 2, L`${n} / 24 roues · contacts max ${m} / 2`]; } },
   // dernières heures, plus longues : davantage de commandes pour qu’il y ait toujours quelque chose à tenter
-  { id: 'c36', cl: L('La photographe'), d: 1, at: [7, .35], t: L('Deux rubis touchant chacun 5 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 5).length, 2, 'rubis') },
+  { id: 'c36', cl: L('La photographe'), d: 1, at: [7, .35], t: L('Deux rubis touchant chacun 5 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 5).length, 2, L('rubis')) },
   { id: 'c37', cl: L('Le luthier'), d: 2, at: [8, .3], t: L('Une platine symétrique avec au moins 18 roues qui tournent.'), f: an => { const n = turnN(an), s = symmetric(); return [s && n >= 18, L`${s ? L('symétrique') : L('pas symétrique')} · ${n} / 18 roues`]; } },
   { id: 'c38', cl: L('La géographe'), d: 1, at: [8, .65], t: L('Cinq roues d’argent qui tournent.'), f: an => need(turningKeys(an, 3).length, 5, L('roues d’argent')) },
   { id: 'c39', cl: L('Le vigneron'), d: 2, at: [9, .3], t: L('L’équilibre : autant de roues dans chaque sens, au moins 24 roues.'), f: an => { const a = dirCount(an, 1), b = dirCount(an, -1); return [a === b && a + b >= 24, L`${a} dans le sens horaire · ${b} dans l’autre`]; } },
   { id: 'c40', cl: L('La navigatrice'), d: 2, at: [9, .65], t: L('Un serpent d’au moins 18 roues : aucune ne touche plus de deux pièces qui tournent.'), f: an => { const n = turnN(an), m = maxDegree(an); return [n >= 18 && m <= 2, L`${n} / 18 roues · contacts max ${m} / 2`]; } },
   { id: 'c41', cl: L('Le chocolatier'), d: 1, at: [10, .3], t: L('Quatre roues d’or qui tournent.'), f: an => need(turningKeys(an, 4).length, 4, L('roues d’or')) },
   { id: 'c42', cl: L('La conservatrice'), d: 2, at: [10, .65], t: L('Le tourbillon touche trois roues d’or qui tournent.'), f: an => { const k = compTurning(an, 'tourbillon'); return need(k ? neighGears(an, k, 4) : 0, 3, L('roues d’or contre le tourbillon')); } },
-  { id: 'c43', cl: L('L’astronome royale'), d: 3, at: [11, .3], t: L('Huit rubis touchant chacun 5 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 5).length, 8, 'rubis') },
+  { id: 'c43', cl: L('L’astronome royale'), d: 3, at: [11, .3], t: L('Huit rubis touchant chacun 5 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 5).length, 8, L('rubis')) },
   { id: 'c44', cl: L('La cheffe d’orchestre'), d: 2, at: [11, .65], t: L('Cinq roues alignées, et la lune qui tourne dans le bon sens.'), f: an => { const l = lineMax(an); return [l >= 5 && an.moon, L`${l} / 5 alignées · lune ${an.moon ? L('en marche') : L('à l’arrêt')}`]; } },
-  { id: 'c46', cl: L('Le libraire'), d: 1, at: [5, .35], t: L('Trois rubis, chacun touchant 3 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 3).length, 3, 'rubis') },
+  { id: 'c46', cl: L('Le libraire'), d: 1, at: [5, .35], t: L('Trois rubis, chacun touchant 3 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 3).length, 3, L('rubis')) },
   { id: 'c47', cl: L('La sommelière'), d: 1, at: [6, .33], t: L('Six roues d’acier qui tournent.'), f: an => need(turningKeys(an, 2).length, 6, L('roues d’acier')) },
   { id: 'c45', cl: L('Le gardien du beffroi'), d: 2, at: [11, .92], t: L('Toutes les complications tournent, avec au moins 30 roues.'), f: an => { const c = S.comps.filter(id => compTurning(an, id)).length, n = turnN(an); return [c === S.comps.length && n >= 30, L`${c} / ${S.comps.length} complications · ${n} / 30 roues`]; } },
   // les commandes des calibres : elles n’arrivent que pendant leur calibre (e = avancée dans le calibre, de 0 à 10)
   { id: 'k21', cal: 2, e: 1.5, cl: L('La verrière'), d: 1, t: L('Six roues à la lumière : chacune borde un ajour.'), f: an => need(an.lum, 6, L('roues à la lumière')) },
   { id: 'k22', cal: 2, e: 4.5, cl: L('Le photographe'), d: 2, t: L('Douze roues à la lumière.'), f: an => need(an.lum, 12, L('roues à la lumière')) },
   { id: 'k23', cal: 2, e: 7.5, cl: L('Le collectionneur'), d: 3, t: L('Toutes les roues qui tournent sont à la lumière, et il y en a au moins 14.'), f: an => { const n = turnN(an); return [n >= 14 && an.lum === n, L`${an.lum} à la lumière sur ${n} · au moins 14`]; } },
-  { id: 'k31', cal: 3, e: 1.5, cl: L('La danseuse'), d: 1, t: L('Un cadran entraîné.'), f: an => need(an.cadrans, 1, 'cadran') },
-  { id: 'k32', cal: 3, e: 4.5, cl: L('Le funambule'), d: 2, t: L('Les deux cadrans entraînés.'), f: an => need(an.cadrans, 2, 'cadrans') },
+  { id: 'k31', cal: 3, e: 1.5, cl: L('La danseuse'), d: 1, t: L('Un cadran entraîné.'), f: an => need(an.cadrans, 1, L('cadran')) },
+  { id: 'k32', cal: 3, e: 4.5, cl: L('Le funambule'), d: 2, t: L('Les deux cadrans entraînés.'), f: an => need(an.cadrans, 2, L('cadrans')) },
   { id: 'k33', cal: 3, e: 7.5, cl: L('La couturière'), d: 3, t: L('Les deux cadrans entraînés, avec 14 roues au plus.'), f: an => [an.cadrans >= 2 && an.gears <= 14, L`${an.cadrans} / 2 cadrans · ${an.gears} / 14 roues au plus`] },
-  { id: 'k41', cal: 4, e: 1.5, cl: 'L’explorateur', d: 1, t: L('Un barillet vissé relié au premier, dans le bon sens.'), f: an => need(an.twin, 1, L('barillet relié')) },
+  { id: 'k41', cal: 4, e: 1.5, cl: L('L’explorateur'), d: 1, t: L('Un barillet vissé relié au premier, dans le bon sens.'), f: an => need(an.twin, 1, L('barillet relié')) },
   { id: 'k42', cal: 4, e: 4.5, cl: L('La cartographe'), d: 2, t: L('Les trois barillets reliés.'), f: an => need(an.twin, 2, L('barillets reliés')) },
-  { id: 'k43', cal: 4, e: 7.5, cl: 'L’alpiniste', d: 3, t: L('Les trois barillets reliés, et 30 roues qui tournent.'), f: an => { const n = turnN(an); return [an.twin >= 2 && n >= 30, L`${an.twin} / 2 barillets · ${n} / 30 roues`]; } },
-  { id: 'k51', cal: 5, e: 1.5, cl: 'L’archiviste', d: 1, t: L('Deux roues de calendrier dans le sens de leur flèche.'), f: an => need(an.quantOk, 2, L('roues dans le bon sens')) },
+  { id: 'k43', cal: 4, e: 7.5, cl: L('L’alpiniste'), d: 3, t: L('Les trois barillets reliés, et 30 roues qui tournent.'), f: an => { const n = turnN(an); return [an.twin >= 2 && n >= 30, L`${an.twin} / 2 barillets · ${n} / 30 roues`]; } },
+  { id: 'k51', cal: 5, e: 1.5, cl: L('L’archiviste'), d: 1, t: L('Deux roues de calendrier dans le sens de leur flèche.'), f: an => need(an.quantOk, 2, L('roues dans le bon sens')) },
   { id: 'k52', cal: 5, e: 4.5, cl: L('Le moine copiste'), d: 2, t: L('Les quatre roues de calendrier dans le bon sens.'), f: an => need(an.quantOk, 4, L('roues dans le bon sens')) },
-  { id: 'k53', cal: 5, e: 7.5, cl: 'L’astronome', d: 3, t: L('Les quatre roues de calendrier dans le bon sens, et la lune aussi.'), f: an => [an.quantOk >= 4 && an.moon, L`${an.quantOk} / 4 roues · lune ${an.moon ? L('en marche') : L('à l’arrêt')}`] },
-  { id: 'k61', cal: 6, e: 1.5, cl: L('Le diplomate'), d: 1, t: L('Douze roues qui tournent.'), f: an => need(turnN(an), 12, 'roues') },
-  { id: 'k62', cal: 6, e: 4.5, cl: L('La joaillière'), d: 2, t: L('Six rubis, chacun touchant 3 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 3).length, 6, 'rubis') },
+  { id: 'k53', cal: 5, e: 7.5, cl: L('L’astronome'), d: 3, t: L('Les quatre roues de calendrier dans le bon sens, et la lune aussi.'), f: an => [an.quantOk >= 4 && an.moon, L`${an.quantOk} / 4 roues · lune ${an.moon ? L('en marche') : L('à l’arrêt')}`] },
+  { id: 'k61', cal: 6, e: 1.5, cl: L('Le diplomate'), d: 1, t: L('Douze roues qui tournent.'), f: an => need(turnN(an), 12, L('roues')) },
+  { id: 'k62', cal: 6, e: 4.5, cl: L('La joaillière'), d: 2, t: L('Six rubis, chacun touchant 3 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 3).length, 6, L('rubis')) },
   { id: 'k63', cal: 6, e: 7.5, cl: L('Le tailleur'), d: 3, t: L('Douze roues de titane ou mieux, qui tournent.'), f: an => need(turningKeys(an).filter(k => S.board[k].m >= 6).length, 12, L('roues de titane ou mieux')) },
   { id: 'k71', cal: 7, e: 1.5, cl: L('La navigatrice'), d: 1, t: L('Dix roues en chaîne : chacune touche au plus deux pièces qui tournent.'), f: an => need(an.chain, 10, L('roues en chaîne')) },
   { id: 'k72', cal: 7, e: 4.5, cl: L('Le capitaine'), d: 2, t: L('Vingt roues en chaîne.'), f: an => need(an.chain, 20, L('roues en chaîne')) },
@@ -4349,27 +4574,27 @@ const CMDS = [
   { id: 'k82', cal: 8, e: 4.5, cl: L('Le second jumeau'), d: 2, t: L('Une platine entièrement symétrique, avec au moins 16 roues.'), f: an => { const n = turnN(an), s = symmetric(); return [s && n >= 16, L`${s ? L('symétrique') : L('pas symétrique')} · ${n} / 16 roues`]; } },
   { id: 'k83', cal: 8, e: 7.5, cl: L('Leur mère'), d: 3, t: L('Une platine entièrement symétrique, avec au moins 30 roues.'), f: an => { const n = turnN(an), s = symmetric(); return [s && n >= 30, L`${s ? L('symétrique') : L('pas symétrique')} · ${n} / 30 roues`]; } },
   { id: 'k91', cal: 9, e: 1.5, cl: L('Le maire de la vallée'), d: 1, t: L('Les deux barillets vissés reliés au premier.'), f: an => need(an.twin, 2, L('barillets reliés')) },
-  { id: 'k92', cal: 9, e: 4.5, cl: L('La doyenne'), d: 2, t: L('Toutes les complications entraînées.'), f: an => need(an.comps, S.comps.length, 'complications') },
+  { id: 'k92', cal: 9, e: 4.5, cl: L('La doyenne'), d: 2, t: L('Toutes les complications entraînées.'), f: an => need(an.comps, S.comps.length, L('complications')) },
   // quatre de plus par calibre, entre les étapes : jamais trop longtemps sans nouveau défi
-  { id: 'k24', cal: 2, e: 2.5, cl: L('L’élève graveur'), d: 1, t: L('Trois rubis, chacun touchant 3 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 3).length, 3, 'rubis') },
+  { id: 'k24', cal: 2, e: 2.5, cl: L('L’élève graveur'), d: 1, t: L('Trois rubis, chacun touchant 3 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 3).length, 3, L('rubis')) },
   { id: 'k25', cal: 2, e: 5.5, cl: L('La verrière de la gare'), d: 2, t: L('Une roue qui borde trois ajours à la fois, et qui tourne.'), f: an => { const n = Math.max(0, ...turningKeys(an).map(k => an.info[k].aj || 0)); return [n >= 3, L`${n} / 3 ajours au plus pour une roue`]; } },
   { id: 'k26', cal: 2, e: 8.5, cl: L('Le maître verrier'), d: 2, t: L('Dix-huit roues à la lumière.'), f: an => need(an.lum, 18, L('roues à la lumière')) },
   { id: 'k27', cal: 2, e: 9.5, cl: L('Le musée'), d: 3, t: L('Seize roues à la lumière, en or rose ou mieux.'), f: an => need(turningKeys(an).filter(k => an.info[k].aj && S.board[k].m >= 5).length, 16, L('roues à la lumière en or rose ou mieux')) },
-  { id: 'k34', cal: 3, e: 2.5, cl: L('Le tailleur de pierres'), d: 1, t: L('Cinq rubis, chacun touchant 2 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 2).length, 5, 'rubis') },
+  { id: 'k34', cal: 3, e: 2.5, cl: L('Le tailleur de pierres'), d: 1, t: L('Cinq rubis, chacun touchant 2 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 2).length, 5, L('rubis')) },
   { id: 'k35', cal: 3, e: 5.5, cl: L('Le funambule'), d: 2, t: L('L’équilibre : autant de roues dans chaque sens, au moins 12 roues.'), f: an => { const a = dirCount(an, 1), b = dirCount(an, -1); return [a === b && a + b >= 12, L`${a} dans le sens horaire · ${b} dans l’autre`]; } },
-  { id: 'k36', cal: 3, e: 8.5, cl: L('La harpiste'), d: 2, t: L('Huit rubis, chacun touchant au moins 2 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 2).length, 8, 'rubis') },
+  { id: 'k36', cal: 3, e: 8.5, cl: L('La harpiste'), d: 2, t: L('Huit rubis, chacun touchant au moins 2 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 2).length, 8, L('rubis')) },
   { id: 'k37', cal: 3, e: 9.5, cl: L('L’étoile du ballet'), d: 3, t: L('Les deux cadrans entraînés, sans aucune roue plus modeste que l’or rose.'), f: an => { const low = Object.values(S.board).filter(p => p.k === 'g' && p.m < 5).length; return [an.cadrans >= 2 && !low, L`${an.cadrans} / 2 cadrans · ${low} ${plural(low, L('roue'), L('roues'))} sous l’or rose`]; } },
-  { id: 'k44', cal: 4, e: 2.5, cl: L('Le porteur'), d: 1, t: L('Vingt roues qui tournent.'), f: an => need(turnN(an), 20, 'roues') },
+  { id: 'k44', cal: 4, e: 2.5, cl: L('Le porteur'), d: 1, t: L('Vingt roues qui tournent.'), f: an => need(turnN(an), 20, L('roues')) },
   { id: 'k45', cal: 4, e: 5.5, cl: L('La géologue'), d: 2, t: L('Huit roues de titane qui tournent.'), f: an => need(turningKeys(an, 6).length, 8, L('roues de titane')) },
   { id: 'k46', cal: 4, e: 8.5, cl: L('Le guide'), d: 2, t: L('Les trois barillets reliés, et la lune qui tourne dans le bon sens.'), f: an => [an.twin >= 2 && an.moon, L`${an.twin} / 2 barillets · lune ${an.moon ? L('en marche') : L('à l’arrêt')}`] },
   { id: 'k47', cal: 4, e: 9.5, cl: L('L’expédition'), d: 3, t: L('Les trois barillets reliés, chacun touchant au moins deux roues qui tournent.'), f: an => { const ks = ['0,0', ...an.bars]; const n = ks.filter(b => { const [q, r] = pk(b); return DIRS.filter(([dq, dr]) => { const i = an.info[key(q + dq, r + dr)]; return i && i.kind === 'g' && i.turn; }).length >= 2; }).length; return [an.twin >= 2 && n >= 3, L`${an.twin} / 2 reliés · ${n} / 3 bien entourés`]; } },
   { id: 'k54', cal: 5, e: 2.5, cl: L('Le secrétaire'), d: 1, t: L('Une roue de calendrier dans le bon sens, et 12 roues qui tournent.'), f: an => { const n = turnN(an); return [an.quantOk >= 1 && n >= 12, L`${an.quantOk} / 1 roue de calendrier · ${n} / 12 roues`]; } },
-  { id: 'k55', cal: 5, e: 5.5, cl: 'L’almanach', d: 2, t: L('Trois roues de calendrier dans le bon sens.'), f: an => need(an.quantOk, 3, L('roues dans le bon sens')) },
+  { id: 'k55', cal: 5, e: 5.5, cl: L('L’almanach'), d: 2, t: L('Trois roues de calendrier dans le bon sens.'), f: an => need(an.quantOk, 3, L('roues dans le bon sens')) },
   { id: 'k56', cal: 5, e: 8.5, cl: L('La notaire'), d: 2, t: L('Les quatre roues de calendrier dans le bon sens, et 24 roues qui tournent.'), f: an => { const n = turnN(an); return [an.quantOk >= 4 && n >= 24, L`${an.quantOk} / 4 roues de calendrier · ${n} / 24 roues`]; } },
   { id: 'k57', cal: 5, e: 9.5, cl: L('Le grand calendrier'), d: 3, t: L('Les quatre roues de calendrier dans le bon sens, et toutes les complications entraînées.'), f: an => [an.quantOk >= 4 && an.comps >= S.comps.length, L`${an.quantOk} / 4 roues · ${an.comps} / ${S.comps.length} complications`] },
   { id: 'k64', cal: 6, e: 2.5, cl: L('Le valet'), d: 1, t: L('Douze roues qui tournent, et aucune immobile.'), f: an => { const n = turnN(an); return [n >= 12 && !an.idle, L`${n} / 12 roues · ${an.idle} immobile${an.idle > 1 ? 's' : ''}`]; } },
   { id: 'k65', cal: 6, e: 5.5, cl: L('La styliste'), d: 2, t: L('Douze roues de palladium ou mieux, qui tournent.'), f: an => need(turningKeys(an).filter(k => S.board[k].m >= 7).length, 12, L('roues de palladium ou mieux')) },
-  { id: 'k66', cal: 6, e: 8.5, cl: 'L’ambassadrice', d: 2, t: L('Huit rubis, chacun touchant 3 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 3).length, 8, 'rubis') },
+  { id: 'k66', cal: 6, e: 8.5, cl: L('L’ambassadrice'), d: 2, t: L('Huit rubis, chacun touchant 3 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 3).length, 8, L('rubis')) },
   { id: 'k67', cal: 6, e: 9.5, cl: L('Le prince'), d: 3, t: L('Douze roues de palladium ou mieux, et toutes les complications entraînées.'), f: an => { const n = turningKeys(an).filter(k => S.board[k].m >= 7).length; return [n >= 12 && an.comps >= S.comps.length, L`${n} / 12 roues · ${an.comps} / ${S.comps.length} complications`]; } },
   { id: 'k74', cal: 7, e: 2.5, cl: L('Le marin'), d: 1, t: L('Quinze roues en chaîne.'), f: an => need(an.chain, 15, L('roues en chaîne')) },
   { id: 'k75', cal: 7, e: 5.5, cl: L('La cordière'), d: 2, t: L('Douze roues en chaîne, et pas un seul rubis sur la platine.'), f: an => { const r = Object.values(S.board).filter(p => p.k === 'r').length; return [an.chain >= 12 && !r, L`${an.chain} / 12 en chaîne · ${r} rubis`]; } },
@@ -4382,31 +4607,31 @@ const CMDS = [
   { id: 'k94', cal: 9, e: 2.5, cl: L('Le conseiller'), d: 1, t: L('Un barillet vissé relié, et 20 roues qui tournent.'), f: an => { const n = turnN(an); return [an.twin >= 1 && n >= 20, L`${an.twin} / 1 barillet · ${n} / 20 roues`]; } },
   { id: 'k95', cal: 9, e: 5.5, cl: L('L’horlogère de la vallée'), d: 2, t: L('Six métaux différents qui tournent ensemble.'), f: an => need(an.metals, 6, L('métaux')) },
   { id: 'k96', cal: 9, e: 8.5, cl: L('Le carillonneur'), d: 2, t: L('Le carillon et le tourbillon se touchent, et tournent.'), f: an => { const a = compTurning(an, 'carillon'), b = compTurning(an, 'tourbillon'); const ok = !!(a && b && hexDist(pk(a)[0] - pk(b)[0], pk(a)[1] - pk(b)[1]) === 1); return [ok, ok ? L('ils se touchent') : L('pas encore')]; } },
-  { id: 'k97', cal: 9, e: 9.5, cl: L('La vallée en fête'), d: 3, t: L('Cinquante roues qui tournent.'), f: an => need(turnN(an), 50, 'roues') },
+  { id: 'k97', cal: 9, e: 9.5, cl: L('La vallée en fête'), d: 3, t: L('Cinquante roues qui tournent.'), f: an => need(turnN(an), 50, L('roues')) },
   // et trois de plus : une commande par étape, à mi-chemin de chacune
-  { id: 'k2a', cal: 2, e: 0.5, cl: 'L’apprentie', d: 1, t: L('Trois roues à la lumière.'), f: an => need(an.lum, 3, L('roues à la lumière')) },
-  { id: 'k2b', cal: 2, e: 3.5, cl: L('La vitrière'), d: 1, t: L('Deux rubis qui bordent un ajour, chacun touchant 2 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => { if (an.info[k].kind !== 'r' || an.info[k].adj < 2) return false; const [q, r] = pk(k); return DIRS.some(([dq, dr]) => CALS[2].ajours.has(key(q + dq, r + dr))); }).length, 2, 'rubis') },
+  { id: 'k2a', cal: 2, e: 0.5, cl: L('L’apprentie'), d: 1, t: L('Trois roues à la lumière.'), f: an => need(an.lum, 3, L('roues à la lumière')) },
+  { id: 'k2b', cal: 2, e: 3.5, cl: L('La vitrière'), d: 1, t: L('Deux rubis qui bordent un ajour, chacun touchant 2 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => { if (an.info[k].kind !== 'r' || an.info[k].adj < 2) return false; const [q, r] = pk(k); return DIRS.some(([dq, dr]) => CALS[2].ajours.has(key(q + dq, r + dr))); }).length, 2, L('rubis')) },
   { id: 'k2c', cal: 2, e: 6.5, cl: L('Le lustrier'), d: 2, t: L('Quinze roues à la lumière, dont cinq en or rose ou mieux.'), f: an => { const g = turningKeys(an).filter(k => an.info[k].aj && S.board[k].m >= 5).length; return [an.lum >= 15 && g >= 5, L`${an.lum} / 15 à la lumière · ${g} / 5 en or rose`]; } },
-  { id: 'k3a', cal: 3, e: 0.5, cl: L('Le ruban'), d: 1, t: L('Six roues qui tournent.'), f: an => need(turnN(an), 6, 'roues') },
+  { id: 'k3a', cal: 3, e: 0.5, cl: L('Le ruban'), d: 1, t: L('Six roues qui tournent.'), f: an => need(turnN(an), 6, L('roues')) },
   { id: 'k3b', cal: 3, e: 3.5, cl: L('La patineuse'), d: 2, t: L('Un cadran entraîné, et aucune roue immobile.'), f: an => [an.cadrans >= 1 && !an.idle && an.gears > 0, L`${an.cadrans} / 1 cadran · ${an.idle} immobile${an.idle > 1 ? 's' : ''}`] },
   { id: 'k3c', cal: 3, e: 6.5, cl: L('Le violoniste'), d: 2, t: L('Les deux cadrans entraînés, et dix roues d’or rose ou mieux.'), f: an => { const g = turningKeys(an).filter(k => S.board[k].m >= 5).length; return [an.cadrans >= 2 && g >= 10, L`${an.cadrans} / 2 cadrans · ${g} / 10 en or rose ou mieux`]; } },
-  { id: 'k4a', cal: 4, e: 0.5, cl: L('Le muletier'), d: 1, t: L('Dix roues qui tournent.'), f: an => need(turnN(an), 10, 'roues') },
+  { id: 'k4a', cal: 4, e: 0.5, cl: L('Le muletier'), d: 1, t: L('Dix roues qui tournent.'), f: an => need(turnN(an), 10, L('roues')) },
   { id: 'k4b', cal: 4, e: 3.5, cl: L('La topographe'), d: 2, t: L('Un barillet vissé relié, et six rubis touchant chacun 2 roues qui tournent.'), f: an => { const n = Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 2).length; return [an.twin >= 1 && n >= 6, L`${an.twin} / 1 barillet · ${n} / 6 rubis`]; } },
   { id: 'k4c', cal: 4, e: 6.5, cl: L('Le bivouac'), d: 2, t: L('Les trois barillets reliés, et quatre métaux différents qui tournent.'), f: an => [an.twin >= 2 && an.metals >= 4, L`${an.twin} / 2 barillets · ${an.metals} / 4 métaux`] },
   { id: 'k5a', cal: 5, e: 0.5, cl: L('Le facteur du village'), d: 1, t: L('Une roue de calendrier entraînée, dans n’importe quel sens.'), f: an => need(an.quantOk + an.quantWrong, 1, L('roue de calendrier entraînée')) },
   { id: 'k5b', cal: 5, e: 3.5, cl: L('La bibliothécaire'), d: 2, t: L('Deux roues de calendrier dans le bon sens, et la lune qui tourne.'), f: an => [an.quantOk >= 2 && an.moon, L`${an.quantOk} / 2 roues · lune ${an.moon ? L('en marche') : L('à l’arrêt')}`] },
   { id: 'k5c', cal: 5, e: 6.5, cl: L('Le chronologiste'), d: 2, t: L('Les quatre roues de calendrier entraînées, et 20 roues qui tournent.'), f: an => { const q = an.quantOk + an.quantWrong, n = turnN(an); return [q >= 4 && n >= 20, L`${q} / 4 roues de calendrier · ${n} / 20 roues`]; } },
-  { id: 'k6a', cal: 6, e: 0.5, cl: L('Le majordome'), d: 1, t: L('Six roues qui tournent.'), f: an => need(turnN(an), 6, 'roues') },
+  { id: 'k6a', cal: 6, e: 0.5, cl: L('Le majordome'), d: 1, t: L('Six roues qui tournent.'), f: an => need(turnN(an), 6, L('roues')) },
   { id: 'k6b', cal: 6, e: 3.5, cl: L('La modiste'), d: 2, t: L('Douze roues qui tournent, dont six de titane ou mieux.'), f: an => { const n = turnN(an), g = turningKeys(an).filter(k => S.board[k].m >= 6).length; return [n >= 12 && g >= 6, L`${n} / 12 roues · ${g} / 6 en titane ou mieux`]; } },
-  { id: 'k6c', cal: 6, e: 6.5, cl: L('Le consul'), d: 2, t: L('Dix rubis, chacun touchant au moins 2 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 2).length, 10, 'rubis') },
+  { id: 'k6c', cal: 6, e: 6.5, cl: L('Le consul'), d: 2, t: L('Dix rubis, chacun touchant au moins 2 roues qui tournent.'), f: an => need(Object.keys(an.info).filter(k => an.info[k].kind === 'r' && an.info[k].adj >= 2).length, 10, L('rubis')) },
   { id: 'k7a', cal: 7, e: 0.5, cl: L('Le mousse'), d: 1, t: L('Cinq roues en chaîne.'), f: an => need(an.chain, 5, L('roues en chaîne')) },
   { id: 'k7b', cal: 7, e: 3.5, cl: L('L’horlogère de marine'), d: 2, t: L('Dix-huit roues en chaîne, et l’échappement entraîné.'), f: an => { const e = !!compTurning(an, 'echappement'); return [an.chain >= 18 && e, L`${an.chain} / 18 en chaîne · échappement ${e ? L('entraîné') : L('à l’arrêt')}`]; } },
   { id: 'k7c', cal: 7, e: 6.5, cl: L('Le navigateur solitaire'), d: 2, t: L('Vingt roues en chaîne, et aucune roue immobile.'), f: an => [an.chain >= 20 && !an.idle, L`${an.chain} / 20 en chaîne · ${an.idle} immobile${an.idle > 1 ? 's' : ''}`] },
   { id: 'k8a', cal: 8, e: 0.5, cl: L('La sœur'), d: 1, t: L('Deux paires de jumelles : quatre roues jumelées.'), f: an => need(an.pairs, 4, L('roues jumelées')) },
   { id: 'k8b', cal: 8, e: 3.5, cl: L('Le miroitier'), d: 2, t: L('Seize roues jumelées.'), f: an => need(an.pairs, 16, L('roues jumelées')) },
   { id: 'k8c', cal: 8, e: 6.5, cl: L('Le parrain'), d: 2, t: L('Vingt roues jumelées, et la lune qui tourne.'), f: an => [an.pairs >= 20 && an.moon, L`${an.pairs} / 20 jumelées · lune ${an.moon ? L('en marche') : L('à l’arrêt')}`] },
-  { id: 'k9a', cal: 9, e: 0.5, cl: L('Le garde champêtre'), d: 1, t: L('Quinze roues qui tournent.'), f: an => need(turnN(an), 15, 'roues') },
-  { id: 'k9b', cal: 9, e: 3.5, cl: 'L’instituteur', d: 2, t: L('Trente roues qui tournent, et trois complications entraînées.'), f: an => { const n = turnN(an); return [n >= 30 && an.comps >= 3, L`${n} / 30 roues · ${an.comps} / 3 complications`]; } },
+  { id: 'k9a', cal: 9, e: 0.5, cl: L('Le garde champêtre'), d: 1, t: L('Quinze roues qui tournent.'), f: an => need(turnN(an), 15, L('roues')) },
+  { id: 'k9b', cal: 9, e: 3.5, cl: L('L’instituteur'), d: 2, t: L('Trente roues qui tournent, et trois complications entraînées.'), f: an => { const n = turnN(an); return [n >= 30 && an.comps >= 3, L`${n} / 30 roues · ${an.comps} / 3 complications`]; } },
   { id: 'k9c', cal: 9, e: 6.5, cl: L('La fanfare'), d: 2, t: L('Les deux barillets vissés reliés, et 35 roues qui tournent.'), f: an => { const n = turnN(an); return [an.twin >= 2 && n >= 35, L`${an.twin} / 2 barillets · ${n} / 35 roues`]; } },
   { id: 'k93', cal: 9, e: 7.5, cl: L('La vallée entière'), d: 3, t: L('Tout à la fois : barillets reliés, complications entraînées, et 40 roues qui tournent.'), f: an => { const n = turnN(an); return [an.twin >= 2 && an.comps >= S.comps.length && n >= 40, L`${an.twin} / 2 barillets · ${an.comps} / ${S.comps.length} complications · ${n} / 40 roues`]; } },
 ];
@@ -4421,20 +4646,20 @@ function cmdTest(c, an) {
 function cmdText(c) {
   if (!c.dyn) return c.t;
   const d = S.cmdData[c.id];
-  return c.t + (d ? L` Un rouage qui vaut au moins ${fmt(d.base)} tics/s de base, avec ${d.max} roues au plus.` : '');
+  return c.t + (d ? L` Un rouage qui vaut au moins ${fmt(d.base)} tics / s de base, avec ${d.max} roues au plus.` : '');
 }
 function deliver(id) {
   const c = CMDS.find(x => x.id === id); if (!c || S.cmdDone[id] || !cmdOpen(c)) return;
   const [ok] = cmdTest(c, getAn(S)); if (!ok) return;
   const before = TOOLS.filter(t => hasTool(S, t.id)).length;
   S.cmdDone[id] = true; S.rep += c.d; dirty(S);
-  const a = c.cl.replace(/^Le /, 'au ').replace(/^La /, L('à la ')).replace(/^L’/, L('à l’'));
-  SND.hour(); toast(L`Commande livrée ${a} : +${c.d} de réputation.`); logEv(L`Commande livrée ${a} : +${c.d} de réputation.`);
+  const a = LANG === 'fr' ? c.cl.replace(/^Le /, 'au ').replace(/^La /, 'à la ').replace(/^L’/, 'à l’') : c.cl.replace(/^The /, 'the ');   // v4.42 : en anglais, « Order delivered to the baker »
+  SND.deliver(); toast(L`Commande livrée ${a} : +${c.d} de réputation.`); logEv(L`Commande livrée ${a} : +${c.d} de réputation.`);
   afterRep(before); refreshAll();
 }
 function afterRep(before) {
   const now = TOOLS.filter(t => hasTool(S, t.id));
-  if (now.length > before) { const t = now[now.length - 1]; setTimeout(() => toast(L`Nouvel outil à l’atelier : ${t.nom.toLowerCase()}.`, 5200), 600); logEv(L`Nouvel outil à l’atelier : ${t.nom.toLowerCase()}.`); }
+  if (now.length > before) { const t = now[now.length - 1]; setTimeout(() => { SND.tool(); toast(L`Nouvel outil à l’atelier : ${t.nom.toLowerCase()}.`, 5200); }, 600); logEv(L`Nouvel outil à l’atelier : ${t.nom.toLowerCase()}.`); }
   if (S.grav.length > gravCount(S)) S.grav.length = gravCount(S);
   if (b2On(S) && S.board[B2KEY]) { lift(S, B2KEY); }
   dirty(S);
@@ -4448,7 +4673,7 @@ function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5
 const repRule = n => n <= 40 ? null : ['lumiere', 'miroir', 'chaine', 'equilibre'][n % 4] || null;
 const REP_RULES = {
   lumiere: { nom: L('lumière'), art: L('de la lumière'), txt: L('chaque roue doit border au moins un ajour de la platine, pour rester à la lumière.') },
-  miroir: { nom: 'miroir', art: L('du miroir'), txt: L('chaque roue doit avoir sa jumelle du même métal à l’opposé du barillet.') },
+  miroir: { nom: L('miroir'), art: L('du miroir'), txt: L('chaque roue doit avoir sa jumelle du même métal à l’opposé du barillet.') },
   chaine: { nom: L('chaîne'), art: L('de la chaîne'), txt: L('aucune roue ne doit toucher plus de deux pièces qui tournent.') },
   equilibre: { nom: L('équilibre'), art: L('de l’équilibre'), txt: L('autant de roues doivent tourner dans le sens horaire que dans l’autre.') },
 };
@@ -4506,14 +4731,20 @@ function repairSpec(n) {
 }
 // les pendules arrivent avec les heures et les révisions, et aussi tant que l’atelier est ouvert (une toutes les 5 h de jeu ouvert)
 const repByHour = S => S.hours < 3 ? 0 : 1 + (S.hours - 3) * 2 + (S.hours === 3 || hourFracLog(S) >= .4 ? 1 : 0) + Math.min(10, S.revisions);
-const repByTime = S => S.hours < 3 ? 0 : 2 + Math.floor(Math.max(0, S.stats.time - 3600) / (5 * 3600));
-const repOpenCountS = S => Math.min(REP_N, Math.max(repByHour(S), repByTime(S)));
+// v4.40 : et dès l’heure II, une par quart d’heure de jeu ouvert, K.pendTot au plus. Ce sont les mêmes pendules, plus tôt : passé le début,
+// le rythme normal reprend (max, pas somme), donc la fin du jeu ne bouge pas. Mesures : etude/OCCUPER-LE-DEBUT.md.
+const repByTime = S => Math.max(S.hours < 3 ? 0 : 2 + Math.floor(Math.max(0, S.stats.time - 3600) / (5 * 3600)), S.hours >= 2 && K.pendTot > 0 ? Math.min(K.pendTot, 1 + Math.floor(S.stats.time / K.pendPas)) : 0);
+// v4.42 (22/12) : après le dernier calibre, les pendules qui restent arrivent une par demi-heure de jeu ouvert (K.pendFin). Sans cela, le mur des 180 demandait
+// 890 h de jeu ouvert quand la partie complète en demande 560 à 740 : « Le mur complet » et « Toutes les étoiles » restaient hors d’atteinte des semaines
+// après la fin (relevé de la revue du 22/12). Pendant la partie, rien ne change : l’équilibre ne bouge pas.
+const repApresFin = S => { const fin = S.calDone && S.calDone[CAL_LAST]; return fin && K.pendFin > 0 ? Math.floor(Math.max(0, S.stats.time - (fin.time || 0)) / K.pendFin) : 0; };
+const repOpenCountS = S => Math.min(REP_N, Math.max(repByHour(S), repByTime(S)) + (S.pendFil || 0) + repApresFin(S));   // + les pendules du filet (v4.42)
 const repOpenCount = () => repOpenCountS(S);
 const REP_NAMES = [L('la pendule du notaire'), L('le réveil de la boulangère'), L('la montre du facteur'), L('l’horloge de l’école'), L('le régulateur de la gare'), L('la pendule de la mairie'), L('la montre de gousset du capitaine'), L('le chronomètre de marine'), L('l’horloge du clocher'), L('la pendule astronomique'), L('la montre de la comtesse'), L('le coucou de l’auberge'), L('le régulateur de l’observatoire'), L('la pendule de cheminée'), L('la montre à répétition'), L('l’horloge à automates'), L('la pendule portique'), L('le tableau à musique'), L('la montre squelette'), L('l’horloge de la cathédrale'), L('le planétaire du collège'), L('la pendule sympathique'), L('le chronographe du rallye'), L('la grande sonnerie du doyen'), L('la pendule du phare'), L('le régulateur de la poste'), L('la montre de l’aviatrice'), L('le réveil du boulanger de nuit'), L('l’horloge du marché couvert'), L('la pendule de l’ambassade'), L('le chronomètre de l’explorateur'), L('la montre du chef de gare'), L('l’horloge de la bibliothèque'), L('la pendule du théâtre'), L('le carillon de l’hôtel de ville'), L('la montre de la pianiste'), L('l’horloge astronomique du port'), L('la pendule de la salle des ventes'), L('la montre à sonnerie de l’abbaye'), L('la Grande Horloge de la vallée')];
 // au-delà des 40 premières, le nom se compose : un objet et son propriétaire (toujours les mêmes pour un numéro donné)
-const REP_OBJ = [L('la pendule'), L('la montre'), L('le réveil'), L('le régulateur'), 'l’horloge', L('le chronomètre'), L('la comtoise'), L('le carillon'), L('la pendulette'), L('l’œil-de-bœuf')];
+const REP_OBJ = [L('la pendule'), L('la montre'), L('le réveil'), L('le régulateur'), L('l’horloge'), L('le chronomètre'), L('la comtoise'), L('le carillon'), L('la pendulette'), L('l’œil-de-bœuf')];
 const REP_WHO = [L('du meunier'), L('de la sage-femme'), L('du phare de la pointe'), L('de la gare de triage'), L('du conservatoire'), L('de la fromagère'), L('du relais de poste'), L('de l’apothicaire'), L('de la capitainerie'), L('du vieux moulin'), L('de la cartographe'), L('du sonneur de cloches')];
-const repName = n => n <= REP_NAMES.length ? REP_NAMES[n - 1] : `${REP_OBJ[(n * 7) % REP_OBJ.length]} ${REP_WHO[(n * 5 + Math.floor(n / 60)) % REP_WHO.length]}`;
+const repName = n => { if (n <= REP_NAMES.length) return REP_NAMES[n - 1]; const o = REP_OBJ[(n * 7) % REP_OBJ.length], w = REP_WHO[(n * 5 + Math.floor(n / 60)) % REP_WHO.length]; return LANG === 'fr' ? o + ' ' + w : w + ' ' + o; };   // v4.42 : en anglais, « the miller’s clock »
 function startRepair(n) {
   const spec = repairSpec(n); if (!spec) return;
   if (UI.strip) setStrip(false);
@@ -4525,7 +4756,8 @@ function startRepair(n) {
 }
 function quitRepair() { V = null; UI.hand = null; UI.preview = null; UI.rPiece = null; renderRepBar(); renderHint(); updateCursor(); refreshAll(); }
 function renderRepBar() {
-  const bar = $('repbar'); bar.hidden = !V; if (!V) return;
+  const bar = $('repbar'); const etait = bar.hidden; bar.hidden = !V; if (etait !== bar.hidden) resize();   // la platine laisse la place à la barre (13/12)
+  if (!V) return;
   $('repTitle').textContent = L`Réparation ${V.id} · ${repName(V.id)}${V.rule ? L(' · règle ') + REP_RULES[V.rule].art : ''}`;
   const pic = $('repPic'), cur = pic.firstElementChild;
   if (!cur || cur.dataset.n !== String(V.id)) pic.innerHTML = pendSVG(V.id, V.solved ? 'ok' : 'broken', 'b'); else cur.setAttribute('class', `pd ${V.solved ? 'ok' : 'broken'}`);
@@ -4542,7 +4774,7 @@ function checkRepair() {
   const before = TOOLS.filter(t => hasTool(S, t.id)).length;
   if (V.stars > old) { S.repStars[V.id] = V.stars; S.rep += V.stars - old; afterRep(before); }
   if (V.stars >= 3) burst(CX, CY, 40);
-  SND.hour(); renderRepBar(); renderReps(); renderAtelier(); renderTabs();
+  SND.repair(V.stars); renderRepBar(); renderReps(); renderAtelier(); renderTabs();
   toast(V.stars > old ? L`Pendule réparée : +${V.stars - old} de réputation.` : L('Pendule réparée.'));
   const nm = repName(V.id); logEv(L`${nm.charAt(0).toUpperCase() + nm.slice(1)} réparée en ${V.moves} ${plural(V.moves, L('coup'), L('coups'))}, ${V.stars} ${plural(V.stars, L('étoile'), L('étoiles'))}.`);
 }
@@ -4553,7 +4785,7 @@ function rPlace(k, fromDrag) {
   if (!ok && !fromDrag && k !== UI.handFrom) { SND.nope(); flashHint(k && V.board[k] ? L('Ce pivot est déjà pris.') : L('Pas de pivot ici.')); return; }
   const dest = ok ? k : UI.handFrom;
   V.board[dest] = UI.rPiece; dirty(V);
-  if (dest !== UI.handFrom) { V.moves++; SND.place(); UI.flash = { keys: [dest], t0: performance.now() }; } else SND.lift();
+  if (dest !== UI.handFrom) { V.moves++; SND.place(); UI.flash = { keys: [dest], t0: tNow() }; } else SND.lift();
   UI.rPiece = null; UI.hand = null; UI.preview = null;
   renderRepBar(); checkRepair(); renderHint(); updateCursor();
 }
@@ -4676,13 +4908,13 @@ function openWall() {
   const parts = [];
   for (let i = 1; i <= Math.min(REP_N, n + 8); i++) {
     const st = S.repStars[i] || 0, locked = i > n;
-    parts.push(`<button type="button" class="wp" data-rep="${i}" ${locked ? 'disabled' : ''} title="${locked ? L('Pas encore arrivée') : `N° ${i} · ${repName(i)}${repRule(i) ? L(' · règle ') + REP_RULES[repRule(i)].art : ''}${st ? '' : L(' · à réparer')}`}">${pendSVG(i, locked ? 'empty' : st ? 'ok' : 'broken', 'w')}`
-      + `<span class="wn">${locked ? `N° ${i}` : repName(i).charAt(0).toUpperCase() + repName(i).slice(1)}</span>${locked ? '' : `<span class="rs">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span>`}</button>`);
+    parts.push(`<button type="button" class="wp" data-rep="${i}" ${locked ? 'disabled' : ''} title="${locked ? L('Pas encore arrivée') : L`N° ${i}` + ` · ${repName(i)}${repRule(i) ? L(' · règle ') + REP_RULES[repRule(i)].art : ''}${st ? '' : L(' · à réparer')}`}">${pendSVG(i, locked ? 'empty' : st ? 'ok' : 'broken', 'w')}`
+      + `<span class="wn">${locked ? L`N° ${i}` : repName(i).charAt(0).toUpperCase() + repName(i).slice(1)}</span>${locked ? '' : `<span class="rs">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span>`}</button>`);
   }
   const rest = REP_N - Math.min(REP_N, n + 8);
   if (rest > 0) parts.push(L`<p class="wall-more">Et encore ${rest} crochets vides : les pendules arrivent avec les heures, les révisions et le temps passé à l’atelier.</p>`);
   dlg.classList.add('wide');
-  openDlg(L`<h3>Le mur des pendules</h3><p class="muted">${done} / ${REP_N} remises en marche · ${n - done > 0 ? L`${n - done} ${plural(n - done, L('attend'), L('attendent'))} encore l’horloger. Choisissez-en une pour la réparer.` : L('Toutes celles arrivées tournent.')} Les pendules réparées donnent l’heure.</p>`
+  openDlg(L`<h3>Le mur des pendules</h3><p class="muted">${done} / ${REP_N} remises en marche · ${n - done > 0 ? L`${n - done} ${plural(n - done, L('attend'), L('attendent'))} encore l’horloger. Choisissez-en une pour la réparer.` : L('Toutes les pendules arrivées tournent.')} Les pendules réparées donnent l’heure.</p>`
     + L`<div class="wall" id="wall">${parts.join('')}</div><div class="acts"><button type="button" class="btn main" data-close>Fermer</button></div>`, b => {
     b.querySelector('[data-close]').addEventListener('click', closeDlg);
     b.querySelector('#wall').addEventListener('click', e => { const w = e.target.closest('[data-rep]'); if (w && !w.disabled) { audioInit(); closeDlg(); curTab = 'comptoir'; renderTabs(); startRepair(+w.dataset.rep); } });
@@ -4729,6 +4961,7 @@ function renderCmds() {
   const fresh = open.filter(c => !seen[c.id]); fresh.forEach(c => { seen[c.id] = true; });
   if (!first && fresh.length > 2) toast(L`${fresh.length} nouvelles commandes au comptoir.`, 5000);
   else if (!first) for (const c of fresh) toast(L`Nouvelle commande au comptoir : ${c.cl.charAt(0).toLowerCase() + c.cl.slice(1)}.`, 5000);
+  if (!first && fresh.length) SND.arrive();
   if (!first && fresh.length) notifierHote(fresh.length > 1 ? L`${fresh.length} nouvelles commandes au comptoir.` : L`Nouvelle commande au comptoir : ${fresh[0].cl.charAt(0).toLowerCase() + fresh[0].cl.slice(1)}.`, 'commande');
   S.seen.cmdInit = true;
   const done = CMDS.filter(c => S.cmdDone[c.id]).length;
@@ -4747,6 +4980,11 @@ function renderCmds() {
 $('cmds').addEventListener('click', e => { const b = e.target.closest('[data-cmd]'); if (b && !b.disabled) { audioInit(); deliver(b.dataset.cmd); } });
 function renderReps() {
   const n = repOpenCount(); $('repSec').hidden = n === 0;
+  // v4.40 : une pendule qui arrive s’annonce, comme une commande (dans le jeu, et par la coque si la fenêtre est cachée) ; au premier passage, celles déjà là sont connues
+  if (S.seen.repN == null || n < S.seen.repN) { S.seen.repN = n; if (S.seen.repVu == null) S.seen.repVu = n; }
+  else if (n > S.seen.repN) { const d = n - S.seen.repN; S.seen.repN = n; const msg = d > 1 ? L`${d} pendules arrivent en réparation au comptoir.` : L`Une pendule arrive en réparation au comptoir : ${repName(n)}.`; SND.arrive(); toast(msg, 6000); logEv(msg); notifierHote(msg, 'pendule'); }
+  if (curTab === 'comptoir' && !V) S.seen.repVu = n;
+  UI.repNeuves = Math.max(0, n - (S.seen.repVu == null ? n : S.seen.repVu));   // arrivées depuis la dernière visite du comptoir : comptées dans sa pastille
   const parts = [];
   // la liste reste courte : les pendules pas encore à 3 étoiles, les 6 dernières réparées, et la prochaine à venir
   const recent = new Set(); for (let i = n; i >= 1 && recent.size < 6; i--) if ((S.repStars[i] || 0) >= 3) recent.add(i);
@@ -4755,7 +4993,7 @@ function renderReps() {
   for (let i = 1; i <= Math.min(REP_N, n + 1); i++) {
     const st = S.repStars[i] || 0, locked = i > n;
     if (!locked && st >= 3 && !recent.has(i)) continue;
-    parts.push(`<button type="button" class="rep${locked ? ' locked' : ''}" data-rep="${i}" ${locked ? 'disabled' : ''} title="${locked ? L('Arrivera bientôt') : repName(i)}">${pendSVG(i, locked ? 'empty' : st ? 'ok' : 'broken', 'c')}<span class="rn">N° ${i}</span><span class="rs">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span><span class="rp">${locked ? L('à venir') : (st ? L('réparée') : L('à réparer')) + (repRule(i) ? ' · ' + REP_RULES[repRule(i)].nom : '')}</span></button>`);
+    parts.push(`<button type="button" class="rep${locked ? ' locked' : ''}" data-rep="${i}" ${locked ? 'disabled' : ''} title="${locked ? L('Arrivera bientôt') : repName(i)}">${pendSVG(i, locked ? 'empty' : st ? 'ok' : 'broken', 'c')}<span class="rn">${L`N° ${i}`}</span><span class="rs">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span><span class="rp">${locked ? L('à venir') : (st ? L('réparée') : L('à réparer')) + (repRule(i) ? ' · ' + REP_RULES[repRule(i)].nom : '')}</span></button>`);
   }
   const fixedN = Object.keys(S.repStars).filter(k => S.repStars[k] > 0).length;
   parts.push(L`<div class="reps-foot"><button type="button" class="btn" data-wall>Le mur des pendules · ${fixedN} / ${REP_N}</button></div>`);
@@ -4846,7 +5084,7 @@ function renderCalibres() {
   if (vsig !== UI.vitSig) {
     UI.vitSig = vsig; const box = $('vitrine'); box.textContent = '';
     const cell = (cls, name, st) => { const d = document.createElement('div'); d.className = 'vit ' + cls; d.innerHTML = `<span class="vn">${name}</span><span class="vs">${st}</span>`; box.appendChild(d); return d; };
-    const g01 = cell('', '01 · Grande Horloge', L('achevée'));
+    const g01 = cell('', '01 · ' + L('Grande Horloge'), L('achevée'));
     const cl = $('dial').cloneNode(true); cl.removeAttribute('id'); cl.removeAttribute('hidden'); cl.setAttribute('aria-hidden', 'true');
     // identifiants uniques dans la copie (dégradés, masques), sinon elle dépend du cadran caché
     const suf = '_v' + (++wUid);
@@ -4877,7 +5115,7 @@ function openCalStart(n) {
       <li>Vous repartez d’une platine neuve, avec ${START_TICS} tics, sans roues ni rubis, améliorations à zéro. Le rodage et les gravures recommencent sur les nouveaux pivots.</li>
       ${M ? L`<li>Nouvelle matière : les roues ${M.de}.</li>` : ''}
       <li>${S.cal ? L`Le calibre ${nn(S.cal.n)}` : L('La Grande Horloge')} reste dans la vitrine.</li>
-      ${left ? L`<li>Il reste ${left} ${plural(left, L('commande'), L('commandes'))} du calibre ${nn(S.cal.n)} non ${plural(left, L('livrée'), L('livrées'))} : elles se font sur sa platine, et ne pourront plus être livrées ensuite. Rien ne presse, ce calibre continue de tourner.</li>` : ''}
+      ${left ? L`<li>Il reste ${left} ${plural(left, L('commande'), L('commandes'))} du calibre ${nn(S.cal.n)} non ${plural(left, L('livrée'), L('livrées'))} : elles se font sur sa platine, et ne pourront plus être livrées ensuite. Rien ne presse : ce calibre continue de tourner.</li>` : ''}
     </ul>
     <div class="acts"><button type="button" class="btn" data-close>Pas encore</button><button type="button" class="btn main" id="doCal">Monter le calibre</button></div>`, b => {
     b.querySelector('[data-close]').addEventListener('click', closeDlg);
@@ -4907,13 +5145,13 @@ function checkJalons() {
   for (const j of JALONS) {
     if (!jalonOn(S, j) || S.seen['jal_' + j.id]) continue;
     S.seen['jal_' + j.id] = true;
-    if (UI.jalReady) { toast(L`La Grande Horloge s’embellit : ${j.txt}.`, 6500); SND.ready(); logEv(L`La Grande Horloge s’embellit : ${j.txt}.`); }
+    if (UI.jalReady) { toast(L`La Grande Horloge s’embellit : ${j.txt}.`, 6500); SND.jalon(); logEv(L`La Grande Horloge s’embellit : ${j.txt}.`); }
   }
   UI.jalReady = true;
 }
 function renderTabs() {
   checkJalons();
-  const showC = CMDS.some(cmdOpen), showA = S.rep > 0 || Object.values(S.rodage).some(s => rodLvl(s) > 0), showK = S.hours >= 12;
+  const showC = CMDS.some(cmdOpen) || repOpenCount() > 0, showA = S.rep > 0 || Object.values(S.rodage).some(s => rodLvl(s) > 0), showK = S.hours >= 12;
   $('tabComptoir').hidden = !showC; $('tabAtelier').hidden = !showA; $('tabCalibres').hidden = !showK;
   document.querySelector('.tabs').classList.toggle('four', showC && showA && showK);
   if ((curTab === 'comptoir' && !showC) || (curTab === 'atelier' && !showA) || (curTab === 'calibres' && !showK)) curTab = 'etabli';
@@ -4922,7 +5160,7 @@ function renderTabs() {
   // les sections du comptoir, de l’atelier et des calibres ont leur propre « hidden » : on l’enlève quand l’onglet est ouvert
   document.querySelectorAll('.side .sec[data-tab="comptoir"]:not(#repSec), .side .sec[data-tab="atelier"], .side .sec[data-tab="calibres"]').forEach(s => { s.hidden = false; });
   const bk = $('badgeCalibres'), waitCal = showK && !!calNext(S); bk.hidden = !waitCal || curTab === 'calibres'; bk.textContent = '!';
-  const bc = $('badgeComptoir'), n = UI.cmdReady || 0; bc.hidden = !n || curTab === 'comptoir'; bc.textContent = n;
+  const bc = $('badgeComptoir'), n = (UI.cmdReady || 0) + (UI.repNeuves || 0); bc.hidden = !n || curTab === 'comptoir'; bc.textContent = n;
   const ba = $('badgeAtelier'), nt = TOOLS.filter(t => hasTool(S, t.id)).length; const newT = nt > (S.seen.toolsSeen || 0); ba.hidden = !newT || curTab === 'atelier'; ba.textContent = '!';
   if (curTab === 'atelier') S.seen.toolsSeen = nt;
 }
@@ -4964,8 +5202,8 @@ const ACH = [
   { id: 'pont_1', nom: L('Le premier pont'), desc: L('Une grande roue entraîne un pignon : des roues tournent trois fois plus vite.'), t: (S, an) => an.maxE >= 1 },
   { id: 'pont_9', nom: L('Deux étages'), desc: L('Des roues neuf fois plus rapides que le barillet.'), t: (S, an) => an.maxE >= 2 },
   { id: 'pont_27', nom: L('Le train de rouage'), desc: L('Vingt-sept fois la vitesse du barillet : du barillet à l’échappement, comme dans une vraie montre.'), t: (S, an) => an.maxE >= 3 },
-  { id: 'metaux_8', nom: 'L’alchimiste', desc: L('Huit métaux différents tournent ensemble.'), t: (S, an) => an.metals >= 8 },
-  { id: 'platine_pleine', nom: L('Pas un pivot de libre'), desc: L('Toute la platine est occupée, et tout tourne.'), t: (S, an) => !an.jam && an.gears > 0 && plateFull(S) },
+  { id: 'metaux_8', nom: L('L’alchimiste'), desc: L('Huit métaux différents tournent ensemble.'), t: (S, an) => an.metals >= 8 },
+  { id: 'platine_pleine', nom: L('Pas un pivot de libre'), desc: L('Toute la platine est occupée, et tout tourne.'), t: (S, an) => !an.jam && an.gears > 0 && !an.idle && plateFull(S) },
   { id: 'pleine_lune_20', nom: L('Nuit de pleine lune'), desc: L('Une pleine lune avec vingt roues qui tournent.'), t: (S, an) => an.moon && moonFull(S) && turnN(an) >= 20 },
   { id: 'carillon_100', nom: L('Cent coups'), desc: L('Le carillon a sonné cent fois.'), t: S => S.stats.rings >= 100 },
   { id: 'carillon_1000', nom: L('Le carillonneur'), desc: L('Mille coups de carillon.'), t: S => S.stats.rings >= 1000 },
@@ -4992,7 +5230,8 @@ const ACH = [
   { id: 'poincons_40', nom: L('Quarante poinçons'), desc: L('Quarante étapes de calibre franchies.'), t: S => (S.poin || 0) >= 40 },
   { id: 'temps_24h', nom: L('Une journée à l’établi'), desc: L('Vingt-quatre heures de jeu ouvert.'), t: S => S.stats.time >= 86400 },
   { id: 'temps_7j', nom: L('Une semaine à l’établi'), desc: L('Sept jours de jeu ouvert.'), t: S => S.stats.time >= 7 * 86400 },
-  { id: 'temps_30j', nom: L('Un mois à l’établi'), desc: L('Trente jours de jeu ouvert.'), t: S => S.stats.time >= 30 * 86400 },
+  // v4.42 : « Un mois à l’établi » (720 h de jeu ouvert) tombait après la fin de la partie pour deux profils sur trois (560 à 610 h) ; trois semaines (504 h) tombent vers le jour 63
+  { id: 'temps_21j', nom: L('Trois semaines à l’établi'), desc: L('Vingt et un jours de jeu ouvert.'), t: S => S.stats.time >= 21 * 86400 },
   { id: 'absence_12h', nom: L('Le mouvement a tourné seul'), desc: L('Douze heures d’absence : le mouvement a tourné sans vous.'), t: S => !!S.seen.away12, hidden: true },
   { id: 'compagnon', nom: L('Compagnon de bureau'), desc: L('Le jeu en petite fenêtre, pendant qu’on travaille à côté.'), t: S => !!S.seen.mini, hidden: true },
 ];
@@ -5005,7 +5244,7 @@ const ACH_IC = { heure_1: ['num', 'I'], heure_3: ['num', 'III'], heure_6: ['moon
   reparation_1: ['clock'], trois_etoiles_10: ['stars', '10'], reparations_50: ['clock', '50'], reparations_180: ['clock', '180'], etoiles_toutes: ['stars', '540'],
   outil_1: ['key'], outils_tous: ['key', '6'], rodage_5: ['pivot', '5'], rodage_12: ['pivot', '12'], jalons_tous: ['dial'],
   calibre_1er: ['watch'], calibres_4: ['watch', '4'], calibres_tous: ['watch', '8'], poincons_40: ['seal', '40'],
-  temps_24h: ['hourglass', '24 h'], temps_7j: ['hourglass', '7 j'], temps_30j: ['hourglass', '30 j'], absence_12h: ['hourglass', 'zz'], compagnon: ['window'],
+  temps_24h: ['hourglass', '24 h'], temps_7j: ['hourglass', LANG === 'fr' ? '7 j' : '7 d'], temps_21j: ['hourglass', LANG === 'fr' ? '21 j' : '21 d'], absence_12h: ['hourglass', 'zz'], compagnon: ['window'],
   pont_1: ['pont'], pont_9: ['pont', '×9'], pont_27: ['pont', '×27'] };
 function achIcon(id, hidden) {
   const [s, t] = hidden ? ['hidden'] : (ACH_IC[id] || ['num', '?']);
@@ -5041,13 +5280,19 @@ function achIcon(id, hidden) {
 }
 function checkAch() {
   if (!S.ach) S.ach = {};
-  const an = getAn(S); let n = 0;
+  const an = getAn(S); let n = 0; const neufs = [];
   for (const a of ACH) {
     if (S.ach[a.id]) continue;
     let ok = false; try { ok = !!a.t(S, an); } catch (e) { ok = false; }
     if (!ok) continue;
     S.ach[a.id] = Date.now(); n++;
-    if (UI.achReady) { toastAch(a); SND.ready(); logEv(L`Succès : ${a.nom}.`); }
+    if (UI.achReady) { neufs.push(a); logEv(L`Succès : ${a.nom}.`); }
+  }
+  // plusieurs succès d’un coup (retour d’absence, révision) : deux bandeaux au plus, le reste regroupé, un seul son (13/12 : six bandeaux couvraient la platine)
+  if (neufs.length) {
+    SND.ach();
+    if (neufs.length <= 2) neufs.forEach(toastAch);
+    else { toastAch(neufs[0]); toastAchGroupe(neufs.slice(1)); }
   }
   UI.achReady = true;
   if (n) { renderLivreBtn(); save(); }
@@ -5056,6 +5301,11 @@ function toastAch(a) {
   const t = document.createElement('div'); t.className = 'toast ach';
   t.innerHTML = achIcon(a.id) + L`<div><b>Succès · ${a.nom}</b><span>${a.desc}</span></div>`; $('toasts').appendChild(t);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 450); }, 6500);
+}
+function toastAchGroupe(liste) {
+  const t = document.createElement('div'); t.className = 'toast ach';
+  t.innerHTML = achIcon(liste[0].id) + L`<div><b>Et ${liste.length} autres succès</b><span>${liste.map(a => a.nom).join(' · ')}. Tout est dans le livre de l’atelier.</span></div>`; $('toasts').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 450); }, 8000);
 }
 function renderLivreBtn() {
   const got = Object.keys(S.ach || {}).length;
@@ -5079,7 +5329,11 @@ function banner(h) {
 function showBanner(html, ms = 5200) {
   const b = $('banner'); b.innerHTML = html;
   b.hidden = false; requestAnimationFrame(() => b.classList.remove('out'));
-  clearTimeout(bannerTimer); bannerTimer = setTimeout(() => { b.classList.add('out'); setTimeout(() => { b.hidden = true; }, 650); }, ms);
+  clearTimeout(bannerTimer); UI.bannerFin = tNow() + ms; UI.bannerCache = 0;   // v4.42 : la fin se compte en temps de jeu (pas de step), plus par un minuteur
+}
+function bannerPas(now) {   // appelé à chaque pas de jeu : la bannière s’efface, puis se cache 650 ms plus tard
+  if (UI.bannerFin && now >= UI.bannerFin) { $('banner').classList.add('out'); UI.bannerFin = 0; UI.bannerCache = now + 650; }
+  else if (UI.bannerCache && now >= UI.bannerCache) { $('banner').hidden = true; UI.bannerCache = 0; }
 }
 function bannerEtape(n, e) {
   const E = ETAPES[e - 1];
@@ -5094,8 +5348,8 @@ function handleEvents(ev) {
       notifierHote(L`La Grande Horloge sonne l’heure ${HEURES[e.h - 1].n} · ${HEURES[e.h - 1].titre}. ${HEURES[e.h - 1].gain}.`, 'heure');
       if (DEMO && e.h >= DEMO_HOURS) setTimeout(openDemoEnd, 1800);
       const H = HEURES[e.h - 1];
-      if (H.comp === 'echappement') toast(L('L’échappement vous attend dans la réserve : posez-le contre une roue qui tourne. Il ne produit pas de tics, il garde le ressort tendu.'));
-      else if (H.comp) toast(L`${COMPS[H.comp].nom} vous attend dans la réserve : posez-la sur la platine.`);
+      if (H.comp === 'echappement') toast(L('L’échappement vous attend dans le tiroir : posez-le contre une roue qui tourne. Il ne produit pas de tics : il garde le ressort tendu.'));
+      else if (H.comp) toast(L`${COMPS[H.comp].nom} vous attend dans le tiroir : posez-la sur la platine.`);
       if (H.ring) toast(L('La platine s’agrandit : une nouvelle couronne de pivots est percée.'));
       if (eraOf(S) !== UI.lastEra) { UI.lastEra = eraOf(S); applyEra(); }
       refreshAll();
@@ -5103,38 +5357,39 @@ function handleEvents(ev) {
       bannerEtape(e.n, e.e); burst(CX, CY, e.e >= 10 ? 120 : 50);
       logEv(e.e >= 10 ? L`Calibre ${nn(e.n)} · ${CALS[e.n].nom} achevé : le poinçon est frappé.` : L`Calibre ${nn(e.n)} : étape ${e.e} / 10, ${ETAPES[e.e - 1].nom}.`);
       notifierHote(e.e >= 10 ? L`Calibre ${nn(e.n)} · ${CALS[e.n].nom} achevé : le poinçon est frappé.` : L`Calibre ${nn(e.n)} : étape ${e.e} / 10, ${ETAPES[e.e - 1].nom}. Un poinçon de plus.`, 'etape');
-      if (e.e >= 10) { SND.end(); setTimeout(() => openCalDone(e.n), 2000); } else SND.hour();
+      if (e.e >= 10) { SND.end(); setTimeout(() => openCalDone(e.n), 2000); } else SND.etape();
       UI.calHtml = null; refreshAll();
     } else if (e.t === 'carReady') { SND.ready(); }
-    else if (e.t === 'rod') { if (!S.seen['rod' + e.lvl]) { S.seen['rod' + e.lvl] = true; toast(L`Un pivot s’est rodé (niveau ${e.lvl}) : +${Math.round(K.rodStep * e.lvl * 100)} % pour la roue qui tourne dessus.`); logEv(L`Un premier pivot rodé au niveau ${e.lvl} : +${Math.round(K.rodStep * e.lvl * 100)} %.`); } UI.flash = { keys: [e.k], t0: performance.now() }; renderTabs(); }
-    else if (e.t === 'ring' && e.auto) { UI.ringAnim = performance.now() / 1000; SND.ring(); const ck = compOnBoard(S, 'carillon'); if (ck) { const [q, r] = pk(ck); const [x, y] = hexPx(q, r, Dcur); UI.floats.push({ x, y: y - Dcur * 0.4, text: '+' + fmt(e.g), t0: performance.now() }); } }
+    else if (e.t === 'rod') { if (!S.seen['rod' + e.lvl]) { S.seen['rod' + e.lvl] = true; toast(L`Un pivot s’est rodé (niveau ${e.lvl}) : +${Math.round(K.rodStep * e.lvl * 100)} % pour la roue qui tourne dessus.`); logEv(L`Un premier pivot rodé au niveau ${e.lvl} : +${Math.round(K.rodStep * e.lvl * 100)} %.`); } UI.flash = { keys: [e.k], t0: tNow() }; renderTabs(); }
+    else if (e.t === 'ring' && e.auto) { UI.ringAnim = tNow() / 1000; SND.ring(); const ck = compOnBoard(S, 'carillon'); if (ck) { const [q, r] = pk(ck); const [x, y] = hexPx(q, r, Dcur); UI.floats.push({ x, y: y - Dcur * 0.4, text: '+' + fmt(e.g), t0: tNow() }); } }
   }
 }
 
 /* --- fenêtres --- */
 const dlg = $('dlg');
 dlg.addEventListener('close', () => { UI.capture = null; if (!dlg.open) { dlg.classList.remove('wide'); dlg.classList.remove('pad'); } });   // l’événement arrive après coup : ne pas déshabiller une fenêtre rouverte entre-temps
-function openDlg(html, wire) { $('dlgBody').innerHTML = html; if (wire) wire($('dlgBody')); if (!dlg.open) dlg.showModal(); }
+function openDlg(html, wire) { UI.windPtr = false; UI.crownPtr = false; $('dlgBody').innerHTML = html; if (wire) wire($('dlgBody')); if (!dlg.open) dlg.showModal(); }
 function closeDlg() { if (dlg.open) dlg.close(); }
 dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
 function openHelp() {
   openDlg(L`<h3>L’établi de l’horloger</h3>
     <ul>
-      <li>Le <b>barillet</b>, au centre, entraîne toutes les roues qui s’engrènent avec lui, de proche en proche.</li>
-      <li>Deux roues qui se touchent tournent en sens contraire. Si <b>trois roues se touchent en triangle</b>, aucune ne peut tourner : le mouvement se bloque.</li>
-      <li>Maintenez la <b>couronne</b> pour tendre le ressort : la production est multipliée tant qu’il reste tendu.</li>
-      <li>Les <b>rubis</b> se posent sur les pivots laissés libres entre les roues.</li>
+      <li>Le <b>barillet</b>, au centre, entraîne les roues qui le touchent, de proche en proche.</li>
+      <li>Deux roues voisines tournent en sens contraire. <b>Trois roues en triangle</b> se bloquent : plus rien ne tourne.</li>
+      <li>Pour tendre le <b>ressort</b>, tournez la <b>molette</b> de la souris sur la platine, ou maintenez la <b>couronne</b>. Tant qu’il est tendu, la production est multipliée.</li>
+      <li>Les <b>rubis</b> se posent sur les pivots libres, entre les roues.</li>
       <li>Chaque <b>heure</b> de la Grande Horloge apporte une pièce nouvelle. À la douzième, le chef-d’œuvre est fini.</li>
-      <li>Au <b>comptoir</b>, des clients passent commande et des pendules arrivent en <b>réparation</b>. Chaque réussite rapporte de la <b>réputation</b>, qui ouvre les outils de l’<b>atelier</b>. Les pendules réparées rejoignent le <b>mur des pendules</b>, où elles donnent l’heure. Au-delà de la quarantième, certaines pendules ont une règle de plus : le <b>miroir</b> (chaque roue a sa jumelle à l’opposé), la <b>chaîne</b> (aucune roue ne touche plus de deux pièces qui tournent) ou l’<b>équilibre</b> (autant de roues dans chaque sens).</li>
-      <li>Les <b>pivots se rodent</b> à force de tourner, même quand le jeu tourne en fond. Le rodage et les gravures restent après une révision.</li>
+      <li>Au <b>comptoir</b>, des clients passent commande et des pendules arrivent en <b>réparation</b>. Chaque réussite rapporte de la <b>réputation</b>, qui ouvre les outils de l’<b>atelier</b>.</li>
+      <li>Après la quarantième pendule, certaines ont une règle de plus : le <b>miroir</b> (chaque roue a sa jumelle à l’opposé), la <b>chaîne</b> (aucune roue ne touche plus de deux pièces qui tournent) ou l’<b>équilibre</b> (autant de roues dans chaque sens).</li>
+      <li>Les <b>pivots se rodent</b> à force de tourner, tant que le jeu est ouvert. Le rodage et les gravures restent après une révision.</li>
       <li>Le <b>livre de l’atelier</b> (la médaille, en haut) garde vos succès et le registre de la partie.</li>
-      <li>Dès l’heure IV, les <b>ponts</b> : une <b>grande roue</b> (48 dents) se pose sur un axe, une roue qui tourne. Le pont tient les pivots des deux côtés : <b>l’axe et ses six voisines produisent le double</b>. Ses <b>pignons</b>, posés sur les pivots à roue à deux pas en ligne, tournent trois fois plus vite et entraînent la roue du dessous : une roue produit en proportion de sa vitesse (×3, ×9, ×27 d’un pont à l’autre). Une sortie encore reliée à l’entrée contredit le rouage et bloque tout : isolez-la. Les trois vis du pont prennent les trous entre les sorties.</li>
+      <li>Dès l’heure IV, les <b>ponts</b>. Une <b>grande roue</b> se pose sur une roue qui tourne : cette roue et ses six voisines <b>produisent le double</b>. Ses <b>pignons</b> se posent sur une roue à deux pas, en ligne : elle tourne <b>trois fois plus vite</b> (×3, puis ×9 et ×27 de pont en pont). Enlevez la roue qui la relie encore au reste du rouage, sinon tout se bloque.</li>
       ${S.hours >= 12 ? L('<li>Après la Grande Horloge, le <b>cabinet des calibres</b> propose huit mouvements à monter, chacun avec sa platine et sa règle. Chaque calibre se monte en 10 étapes ; chaque étape donne un <b>poinçon</b> (+30 % de production pour toujours) et ajoute une pièce à sa montre.</li>') : ''}
       <li><b>Jeu ouvert, même en arrière-plan</b> : le mouvement tourne à pleine vitesse. <b>Jeu fermé</b> : il continue à moitié de sa vitesse, pendant 12 h au plus, et à pleine vitesse une fois la <b>réserve de marche</b> obtenue (heure XI). Les pivots ne se rodent que jeu ouvert.</li>
     </ul>
     <div class="keys">
       <kbd>${nomTouche(touche('remonter'))}</kbd><span>remonter le ressort (maintenir)</span>
-      <kbd>1 à 9</kbd><span>prendre une roue de la réserve, ou l’acheter (dans l’ordre de la liste)</span>
+      <kbd>1 à 9</kbd><span>prendre une roue du tiroir, ou l’acheter (dans l’ordre de la liste)</span>
       <kbd>${nomTouche(touche('rubis'))}</kbd><span>prendre un rubis</span>
       <kbd>${nomTouche(touche('carillon'))}</kbd><span>sonner le carillon</span>
       <kbd>${nomTouche(touche('bandeau'))}</kbd><span>aperçu du jeu en bandeau ou en petite fenêtre</span>
@@ -5144,13 +5399,17 @@ function openHelp() {
       <kbd>Manette</kbd><span>croix ou stick : le curseur · ${PB('A')} : prendre ou poser · ${PB('B')} : reposer, fermer · ${PB('X')} : ranger · ${PB('Y')} : prendre au tiroir, ou acheter · gâchettes : remonter · droite au bord de la platine : la colonne (croix de bouton en bouton, ${PB('A')} choisit, ${PB('B')} revient) · ${PB('LB')} / ${PB('RB')} : onglets · ${PB(L('Start'))} : menu (aide, réglages, livre, son) · ${PB(L('Select'))} : le livre · en réparation : ${PB('X')} recommence, ${PB('B')} deux fois revient à l’établi</span>
       <kbd>Ctrl+Z</kbd><span>annuler le dernier déplacement (jamais un achat)</span>
       <kbd>Échap</kbd><span>reposer la pièce en main</span>
-      <kbd>Clic droit</kbd><span>ranger une pièce dans la réserve</span>
+      <kbd>Clic droit</kbd><span>ranger une pièce dans le tiroir</span>
     </div>
     <p class="muted">Rien n’est jamais perdu : déplacer ou ranger une pièce est gratuit, et une roue revendue rend son prix. La partie est sauvegardée toute seule.</p>
     <p class="muted">Sons et musiques : ${CREDITS_AUDIO.map(c => L`« ${c.titre} » par ${c.par} (${c.ou}, ${c.lic})`).join(' · ')} ; les autres sons sont synthétisés par le jeu.</p>
+    <p class="muted">Les grands nombres : k mille, M million, Md milliard, Bn billion (10¹²), Bd billiard, Tn trillion (10¹⁸), Td trilliard, Qn quadrillion, Qd quadrilliard, Qi quintillion, Qid quintilliard ; au-delà, l’écriture × 10ⁿ. Le réglage « Grands nombres » propose aussi l’écriture scientifique.</p>
+    <p class="muted">Polices : Cinzel et Jost, sous licence SIL Open Font.</p>
     <p class="muted">L’Horloger est conçu, dirigé, testé et édité par LNA App. Son code et ses textes ont été écrits avec l’aide d’un assistant d’IA (Claude, Anthropic), sous la direction et la relecture du studio ; ses graphismes sont dessinés par le code, ses sons synthétisés par le jeu ou libres de droits ; les images de sa page Steam sont dessinées par le code, et un plan de cinq secondes de sa bande-annonce est généré par un outil d’IA puis monté à la main par le studio. Rien n’est généré par IA pendant que vous jouez.</p>
     <div class="acts"><button type="button" class="btn main" data-close>Reprendre</button></div>`, b => b.querySelector('[data-close]').addEventListener('click', closeDlg));
 }
+// les réglages de la coque, copiés une fois : l’objet exposé par la coque est figé (on ne peut pas y écrire)
+const REG_COQUE = window.horlogerHote && window.horlogerHote.reglages ? Object.assign({}, window.horlogerHote.reglages) : null;
 function openSettings() {
   const st = S.settings;
   openDlg(L`<h3>Réglages</h3>
@@ -5171,9 +5430,11 @@ function openSettings() {
       <label for="setFpsBg">Images par seconde quand le jeu est en fond</label>
       <select id="setFpsBg"><option value="0">comme au premier plan</option><option value="30">30 (conseillé)</option><option value="15">15</option><option value="5">5 (le plus sobre)</option></select>
       <label for="setUi">Taille de l’interface</label>
-      <select id="setUi"><option value="80">80 %</option><option value="90">90 %</option><option value="100">100 %</option><option value="110">110 %</option><option value="125">125 %</option><option value="150">150 %</option></select>
+      <select id="setUi"><option value="0">Automatique</option><option value="80">80 %</option><option value="90">90 %</option><option value="100">100 %</option><option value="110">110 %</option><option value="125">125 %</option><option value="150">150 %</option><option value="175">175 %</option><option value="200">200 %</option></select>
       <label for="setPolice">Police des titres</label>
       <select id="setPolice"><option value="cinzel">Gravée (Cinzel)</option><option value="simple">Simple, plus lisible (Jost)</option></select>
+      <label for="setNotation">Grands nombres</label>
+      <select id="setNotation"><option value="lettres">Abrégés (1,2 Md)</option><option value="sci">Scientifiques (1,2 × 10⁹)</option><option value="ing">Ingénieur (12 × 10⁹)</option></select>
       <label for="setContraste">Contraste élevé</label><input type="checkbox" id="setContraste" ${st.contraste ? 'checked' : ''}>
       <label for="setHints">Conseils au-dessus de la platine</label><input type="checkbox" id="setHints" ${st.hints ? 'checked' : ''}>
       <label for="setPlan">Poser les achats selon le dernier plan</label><input type="checkbox" id="setPlan" ${st.autoPlan ? 'checked' : ''}>
@@ -5183,7 +5444,7 @@ function openSettings() {
     <div class="set" id="setTouches">
       ${Object.keys(TOUCHES_DEF).map(a => `<label>${TOUCHES_NOM[a]}</label><span><button type="button" class="btn" data-touche="${a}" title="Cliquer, puis appuyer sur la nouvelle touche">${nomTouche(touche(a))}</button></span>`).join('')}
       <label>Tout rétablir</label><span><button type="button" class="btn" id="setTouchesReset">Touches d’origine</button></span>
-      <span class="muted">Les chiffres 1 à 9 restent aux roues, Échap, Entrée, Suppr, les flèches et Ctrl+Z ne changent pas.</span>
+      <span class="muted">Les chiffres 1 à 9 restent aux roues ; Échap, Entrée, Suppr, les flèches et Ctrl+Z ne changent pas.</span>
     </div>
     <div class="stats">
       <span>Temps de jeu</span><span>${fmtT(S.stats.time)}</span>
@@ -5193,14 +5454,16 @@ function openSettings() {
       ${S.hours >= 12 ? L`<span>Calibres achevés</span><span>${1 + Object.keys(S.calDone).length} / ${CAL_LAST}</span><span>Poinçons</span><span>${S.poin} · ${fmtM(poinMult(S))}</span>` : ''}
       <span>Jeu fermé</span><span>${S.hours >= 11 ? L("pleine vitesse") : L("moitié de la vitesse")}, 12 h au plus</span>
     </div>
-    ${window.horlogerHote && window.horlogerHote.reglages ? L`<div class="set" id="setCoque">
-      <label for="setZone">La croix range le jeu dans la zone de notification</label><input type="checkbox" id="setZone" data-coque="fermerVersZone" ${window.horlogerHote.reglages.fermerVersZone ? 'checked' : ''}>
-      <span class="muted">Le jeu continue de tourner, l’icône près de l’horloge de Windows le rappelle (ou Ctrl+Maj+H). « Quitter » reste dans son menu.</span>
-      <label for="setReduit">Démarrer réduit, dans la zone de notification</label><input type="checkbox" id="setReduit" data-coque="demarrerReduit" ${window.horlogerHote.reglages.demarrerReduit ? 'checked' : ''}>
-      <label for="setWindows">Démarrer avec Windows (réduit)</label><input type="checkbox" id="setWindows" data-coque="demarrerAvecWindows" ${window.horlogerHote.reglages.demarrerAvecWindows ? 'checked' : ''}>
-      <label for="setNotif">Notifications Windows quand le jeu n’est pas devant (heure sonnée, étape, commande)</label><input type="checkbox" id="setNotif" data-coque="notifications" ${window.horlogerHote.reglages.notifications ? 'checked' : ''}>
-      <label for="setBandeauOp">Opacité du bandeau et de la petite fenêtre</label><input type="range" id="setBandeauOp" data-coque="bandeauOpacite" min="0.3" max="1" step="0.05" value="${window.horlogerHote.reglages.bandeauOpacite == null ? 0.94 : window.horlogerHote.reglages.bandeauOpacite}">
-      <label for="setSansBordure">Fenêtre sans bordure (au prochain lancement ; F11 pour le plein écran)</label><input type="checkbox" id="setSansBordure" data-coque="sansBordure" ${window.horlogerHote.reglages.sansBordure ? 'checked' : ''}>
+    ${REG_COQUE ? L`<div class="set" id="setCoque">
+      <label for="setZone">La croix range le jeu dans la zone de notification</label><input type="checkbox" id="setZone" data-coque="fermerVersZone" ${REG_COQUE.fermerVersZone ? 'checked' : ''}>
+      <span class="muted">Le jeu continue de tourner ; l’icône près de l’horloge de Windows le rappelle (ou Ctrl+Maj+H). « Quitter » reste dans son menu.</span>
+      <label for="setReduit">Démarrer réduit, dans la zone de notification</label><input type="checkbox" id="setReduit" data-coque="demarrerReduit" ${REG_COQUE.demarrerReduit ? 'checked' : ''}>
+      <label for="setWindows">Démarrer avec Windows (réduit)</label><input type="checkbox" id="setWindows" data-coque="demarrerAvecWindows" ${REG_COQUE.demarrerAvecWindows ? 'checked' : ''}>
+      <label for="setNotif">Notifications Windows quand le jeu n’est pas devant (heure sonnée, étape, commande)</label><input type="checkbox" id="setNotif" data-coque="notifications" ${REG_COQUE.notifications ? 'checked' : ''}>
+      <label for="setBandeauOp">Opacité du bandeau et de la petite fenêtre</label><input type="range" id="setBandeauOp" data-coque="bandeauOpacite" min="0.3" max="1" step="0.05" value="${REG_COQUE.bandeauOpacite == null ? 0.94 : REG_COQUE.bandeauOpacite}">
+      <label for="setBandeauDessus">Le bandeau et la petite fenêtre restent au-dessus des autres fenêtres</label><input type="checkbox" id="setBandeauDessus" data-coque="bandeauDessus" ${REG_COQUE.bandeauDessus !== false ? 'checked' : ''}>
+      <label for="setBandeauTaille">Taille du bandeau et de la petite fenêtre</label><select id="setBandeauTaille" data-coque="bandeauTaille"><option value="1">100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
+      <label for="setSansBordure">Fenêtre sans bordure (au prochain lancement ; F11 pour le plein écran)</label><input type="checkbox" id="setSansBordure" data-coque="sansBordure" ${REG_COQUE.sansBordure ? 'checked' : ''}>
     </div>` : ''}
     <p class="muted">La partie est sauvegardée toute seule sur cet ordinateur. Pour la garder ailleurs ou la reprendre sur un autre, copiez-la en texte.</p>
     <div class="acts" style="justify-content:flex-start;margin-top:-6px">
@@ -5212,9 +5475,12 @@ function openSettings() {
       <button type="button" class="btn danger" id="setReset">Recommencer à zéro</button>
       <button type="button" class="btn main" data-close>Fermer</button>
     </div>`, b => {
-    b.querySelector('#setMotion').value = st.motion; b.querySelector('#setLang').value = st.lang || 'auto'; b.querySelector('#setFps').value = String(st.fps); b.querySelector('#setFpsBg').value = String(st.fpsBg); b.querySelector('#setUi').value = String(st.ui || 100);
+    if (b.querySelector('#setBandeauTaille')) b.querySelector('#setBandeauTaille').value = String(REG_COQUE.bandeauTaille || 1);
+    b.querySelector('#setMotion').value = st.motion; b.querySelector('#setLang').value = st.lang || 'auto'; b.querySelector('#setFps').value = String(st.fps); b.querySelector('#setFpsBg').value = String(st.fpsBg); b.querySelector('#setUi').value = String(st.ui != null ? st.ui : 100);
     b.querySelector('#setUi').addEventListener('change', e => { st.ui = +e.target.value; applyUI(); save(); });
     b.querySelector('#setPolice').value = st.police || 'cinzel';
+    b.querySelector('#setNotation').value = st.notation || 'lettres';
+    b.querySelector('#setNotation').addEventListener('change', e => { st.notation = e.target.value; applyNotation(); UI.tiroirSig = ''; refreshAll(); save(); });   // v4.42 : les grands nombres, tout de suite
     b.querySelector('#setPolice').addEventListener('change', e => { st.police = e.target.value; applyA11y(); save(); });
     b.querySelector('#setContraste').addEventListener('change', e => { st.contraste = e.target.checked; applyA11y(); save(); });
     b.querySelectorAll('[data-touche]').forEach(x => x.addEventListener('click', () => { b.querySelectorAll('[data-touche]').forEach(y => { y.textContent = nomTouche(touche(y.dataset.touche)); }); UI.capture = x.dataset.touche; x.textContent = L('Appuyez sur une touche…'); }));
@@ -5222,7 +5488,7 @@ function openSettings() {
     b.querySelector('#setExport').addEventListener('click', () => openSaveDlg('export'));
     b.querySelector('#setImport').addEventListener('click', () => openSaveDlg('import'));
     b.querySelector('#setLivre').addEventListener('click', openLivre);
-    b.querySelectorAll('#setCoque [data-coque]').forEach(c => c.addEventListener(c.type === 'range' ? 'input' : 'change', e => { const v = c.type === 'range' ? +e.target.value : e.target.checked; window.horlogerHote.reglages[c.dataset.coque] = v; window.horlogerHote.reglage(c.dataset.coque, v); }));
+    b.querySelectorAll('#setCoque [data-coque]').forEach(c => c.addEventListener(c.type === 'range' ? 'input' : 'change', e => { const v = c.type === 'range' || c.tagName === 'SELECT' ? +e.target.value : e.target.checked; REG_COQUE[c.dataset.coque] = v; try { window.horlogerHote.reglage(c.dataset.coque, v); } catch (err) { /* coque absente */ } }));   // v4.42 : l’objet de la coque est figé ; on garde une copie à nous
     b.querySelector('#setVol').addEventListener('input', e => { st.vol = +e.target.value; st.mute = st.vol === 0; setVolume(); renderSoundBtn(); });
     b.querySelector('#setTic').addEventListener('change', e => { st.tictac = e.target.checked; });
     b.querySelectorAll('[data-amb]').forEach(r => r.addEventListener('input', e => { st[r.dataset.amb] = +e.target.value; audioInit(); ambGains(); AMB.last = 0; }));
@@ -5244,13 +5510,43 @@ function confirmReset() {
   openDlg(L`<h3>Recommencer à zéro ?</h3><p>Toute la partie sera effacée : heures, complications, ressorts d’or et réglages de jeu.</p>
     <div class="acts"><button type="button" class="btn" data-close>Garder ma partie</button><button type="button" class="btn danger" id="doReset">Tout effacer</button></div>`, b => {
     b.querySelector('[data-close]').addEventListener('click', closeDlg);
-    b.querySelector('#doReset').addEventListener('click', () => { const keep = S.settings; S = newState(); S.settings = keep; S.stats.firstAt = Date.now(); S.stats.sessions = 1; UI.hand = null; UI.preview = null; UI.tiroirSig = ''; UI.achReady = false; save(); closeDlg(); resizeAll(); UI.lastEra = eraOf(S); applyEra(); refreshAll(); renderLivreBtn(); checkAch(); toast(L('Nouvel établi, nouvelle platine.')); setTimeout(openWelcome, 500); });
+    b.querySelector('#doReset').addEventListener('click', () => { if (V) quitRepair(); clearUndo(); const keep = S.settings; S = newState();   // v4.42 : ni Ctrl+Z ni pendule ouverte ne traversent la remise à zéro
+      S.settings = keep; S.stats.firstAt = Date.now(); S.stats.sessions = 1; UI.hand = null; UI.preview = null; UI.tiroirSig = ''; UI.achReady = false; save(); closeDlg(); resizeAll(); UI.lastEra = eraOf(S); applyEra(); refreshAll(); renderLivreBtn(); checkAch(); toast(L('Nouvel établi, nouvelle platine.')); setTimeout(openWelcome, 500); });
+  });
+}
+/* v4.42 (22/12) : le détail de la production. Un clic sur le rythme, en haut : ce que produit le rouage, puis tout ce qui le multiplie.
+   Le jeu avait neuf multiplicateurs et ne les montrait jamais ensemble ; « je ne sais pas si ce que je change sert à quelque chose » est un reproche courant du genre. */
+function prodHtml() {
+  const an = getAn(S), P = rate(S, an), l = [];
+  if (an.jam) return L('<p>Le mouvement est bloqué : il ne produit rien. Retirez une pièce du chemin en rouge.</p>');
+  const f = (nom, m, note) => { if (Math.abs(m - 1) > 1e-9) l.push(`<span>${nom}${note ? `<small>${note}</small>` : ''}</span><span>${fmtM(m)}</span>`); };
+  f(L('Huilage des pivots'), huileMult(S), L`niveau ${S.up.huile}`);
+  f(L('Ressort tendu'), tensionMult(S), L`tension à ${Math.round(S.tension * 100)} %`);
+  f(L('Ressorts d’or'), springMult(S), L`${fmt(S.springs)} gagnés aux révisions`);
+  f(L('Réputation'), repMult(S), L`${S.rep} points`);
+  f(L('Barillets reliés, établi du cabinotier'), toolMult(S, an), '');
+  f(L('Planétaire'), planetMult(S, an), L`${an.metals} métaux qui tournent`);
+  f(L('Règle du calibre'), calMult(S, an), '');
+  f(L('Poinçons'), poinMult(S), L`${S.poin} frappés`);
+  f(L('Pleine lune'), moonMult(S, an), '');
+  return `<div class="stats prod"><span>${L('Le rouage')}<small>${L`${an.turning} pièces qui tournent`}</small></span><span>${fmt(an.base)} ${tw(an.base)} / s</span>${l.join('')}<span class="tot">${L('Production')}</span><span class="tot">${fmt(P)} ${tw(P)} / s</span></div>`;
+}
+function openProd() {
+  openDlg(L`<h3>Le détail de la production</h3>
+    <p class="muted">Ce que produit le rouage, puis tout ce qui le multiplie.</p>
+    <div id="prodBox"></div>
+    <p class="muted">Le rouage, c’est la somme des roues qui tournent : leur métal, leur taille fine, leurs rubis, leur rodage, les gravures et les ponts. L’infobulle d’une roue donne sa part.</p>
+    <div class="acts"><button type="button" class="btn main" data-close>Fermer</button></div>`, b => {
+    const box = b.querySelector('#prodBox'); let vu = '';
+    const maj = () => { const h = prodHtml(); if (h !== vu) { vu = h; box.innerHTML = h; } };
+    maj(); const t = setInterval(() => { if (!dlg.open || !box.isConnected) { clearInterval(t); return; } maj(); }, 400);   // les chiffres vivent tant que la fenêtre est ouverte
+    b.querySelector('[data-close]').addEventListener('click', closeDlg);
   });
 }
 function openRevise() {
   const g = revGain(S); if (g < 1) return;
   openDlg(L`<h3>Réviser le mouvement</h3>
-    <p>L’horloger démonte l’établi, nettoie chaque pièce et le remonte plus juste : <b>+${fmt(g)} ${plural(g, L('ressort'), L('ressorts'))} d’or</b>, soit une production ${fmtM(1 + K.springBonus * (S.springs + g))} au lieu de ${fmtM(springMult(S))}, pour toujours.</p>
+    <p>L’horloger démonte le mouvement, nettoie chaque pièce et le remonte plus juste : <b>+${fmt(g)} ${plural(g, L('ressort'), L('ressorts'))} d’or</b>, soit une production ${fmtM(1 + K.springBonus * (S.springs + g))} au lieu de ${fmtM(springMult(S))}, pour toujours.</p>
     <ul>
       <li>Vous gardez : ${S.cal ? L('les étapes du calibre, les poinçons') : L('les heures de la Grande Horloge')}, les complications et leur place, la taille de la platine, les ressorts d’or.</li>
       <li>Vous repartez avec : ${START_TICS} tics, sans roues ni rubis, améliorations à zéro.</li>
@@ -5258,7 +5554,7 @@ function openRevise() {
     </ul>
     <div class="acts"><button type="button" class="btn" data-close>Pas encore</button><button type="button" class="btn main" id="doRev">Réviser</button></div>`, b => {
     b.querySelector('[data-close]').addEventListener('click', closeDlg);
-    b.querySelector('#doRev').addEventListener('click', () => { const got = revise(S); closeDlg(); UI.hand = null; UI.preview = null; UI.tiroirSig = ''; S.seen.revHint = true; SND.hour(); afterBoardChange(); refreshAll(); save(); toast(L`Révision faite : +${fmt(got)} ${plural(got, L('ressort'), L('ressorts'))} d’or.`); logEv(L`Révision n° ${S.revisions} : +${fmt(got)} ${plural(got, L('ressort'), L('ressorts'))} d’or.`); });
+    b.querySelector('#doRev').addEventListener('click', () => { const got = revise(S); closeDlg(); UI.hand = null; UI.preview = null; UI.tiroirSig = ''; S.seen.revHint = true; SND.revise(); afterBoardChange(); refreshAll(); save(); toast(L`Révision faite : +${fmt(got)} ${plural(got, L('ressort'), L('ressorts'))} d’or.`); logEv(L`Révision n° ${S.revisions} : +${fmt(got)} ${plural(got, L('ressort'), L('ressorts'))} d’or.`); });
   });
 }
 function openEnd() {
@@ -5280,13 +5576,16 @@ function openEnd() {
 // le premier lancement : on pose le décor en trois phrases, le reste s’apprend en jouant
 /* ---- Le test public (porte 1 de la redteam du 1er décembre 2026) : relevés dans le stockage local, deux boutons de courriel, aucun serveur ni compte.
    Mesures du brief : retour le lendemain et à J3 (jours distincts joués), heure III atteinte (heure maximale), intention d'être prévenu (le courriel). ---- */
-const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.38';
+const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.42';
 /* ---- Le compteur anonyme de la démo en ligne (GoatCounter, « ajoute le compteur » de Damien le 3 décembre 2026) : ni cookie, ni identifiant, ni script tiers,
    une simple image demandée à GoatCounter, qui ne garde ni l'adresse IP ni le navigateur. Seulement sur le site du studio et sur itch.io, en https, hors « Do Not Track » / GPC.
    Une visite par chargement (GoatCounter regroupe les rechargements, et la page d'où l'on vient dit Reddit, Discord ou itch.io), puis chaque étape une seule fois par navigateur :
    partie (le joueur), jour-2 et jour-3 (jours distincts joués : retour J1, J3), heure-1 à heure-4 (l'heure IV est la fin de la démo), et les clics sur les deux courriels. ---- */
 const GC_CODE = 'lhorloger';
 const GC_SOURCE = /(^|\.)lnaappgame\.github\.io$/.test(location.hostname) ? 'site' : /(^|\.)itch\.(zone|io)$/.test(location.hostname) ? 'itch' : '';
+// v4.42 (22/12) : le réseau d’où vient le joueur, par « ?s= » dans le lien partagé (bsky, yt, tt, fb, x, reddit, discord, itch, ou un autre nom court).
+// Instagram, TikTok et les applis mobiles ne transmettent souvent pas la page d’origine : le lien le dit à leur place. Lettres et chiffres, 12 au plus ; rien d’autre ne part.
+const GC_RESEAU = (() => { const m = /[?&]s=([A-Za-z0-9]{1,12})(?=&|$)/.exec(location.search); return m ? m[1].toLowerCase() : ''; })();
 const GC_ACTIF = TESTPUB && !!GC_SOURCE && location.protocol === 'https:' && !(navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true);
 function gcEnvoyer(chemin, evenement) {
   if (!GC_ACTIF) return;
@@ -5335,7 +5634,7 @@ function openPlaytest() {
   ptNoter();
   openDlg(L`<h3>Test public</h3>
     <p class="lead">L’Horloger est un jeu en cours de fabrication, prévu sur Steam en 2027. Cette page est sa version de test : votre partie reste dans ce navigateur. Seul un compteur anonyme, sans cookie, note les visites et les heures atteintes ; le reste ne part qu’avec votre courriel.</p>
-    <p>Deux façons d’aider, chacune ouvre un courriel déjà rédigé que vous relisez avant de l’envoyer :</p>
+    <p>Deux façons d’aider ; chacune ouvre un courriel déjà rédigé que vous relisez avant de l’envoyer :</p>
     <div class="acts" style="flex-direction:column;align-items:stretch;gap:8px">
       <a class="btn main" data-gc="courriel-prevenez-moi" href="${ptMail(L('L’Horloger : prévenez-moi à la sortie sur Steam'), L('Je veux être prévenu(e) à la sortie de L’Horloger sur Steam.'))}">Prévenez-moi à la sortie sur Steam</a>
       <a class="btn" data-gc="courriel-avis" href="${ptMail(L('L’Horloger : mon avis après le test'), L('Voici mon avis après avoir joué à la version de test. (Si vous avez atteint l’heure IV : les ponts, compris ou pas ?)'))}">Envoyer mon avis et mes chiffres</a>
@@ -5348,10 +5647,61 @@ function openPlaytest() {
 }
 function ptInit() {
   if (!TESTPUB) return;
-  gcEnvoyer('/demo-' + GC_SOURCE, false);
+  gcEnvoyer('/demo-' + GC_SOURCE + (GC_RESEAU ? '/' + GC_RESEAU : ''), false);   // la visite, rangée par réseau quand le lien le dit
+  if (GC_RESEAU) gcUneFois('source-' + GC_RESEAU);   // et le premier réseau de ce navigateur, une seule fois
   ptNoter(); setInterval(ptNoter, 60000);
   const t = document.createElement('button'); t.type = 'button'; t.id = 'ptTab'; t.className = 'btn'; t.textContent = L('Test public'); t.title = L('Nous écrire, être prévenu à la sortie sur Steam');
   t.addEventListener('click', openPlaytest); (document.querySelector('.ctrls') || document.body).appendChild(t);   // dans la barre du haut, à côté des boutons : en bas à gauche il recouvrait la couronne
+}
+/* --- le carnet du testeur (13/12/2026) : seulement dans les versions d’essai installées chez Damien (window.HORLOGER_TESTEUR, posé par
+   electron/preparer-paquet.js avec HORLOGER_TESTEUR=1) ou avec ?testeur dans l’adresse. F8 (ou le bouton de l’en-tête) ouvre une case :
+   la remarque est gardée dans la partie (S.carnet) avec l’état du moment, et la coque l’ajoute en clair à carnet-testeur.txt (dossier de la partie).
+   Textes en français seulement, sans L() : l’outil ne part jamais chez les joueurs (hors table FR/EN). --- */
+const TESTEUR = window.HORLOGER_TESTEUR === true || /[?&]testeur(?=&|$)/.test(location.search);
+function carnetEtat() {
+  const an = getAn(S), titre = $('dlg').open ? ($('dlgBody').querySelector('h3') || {}).textContent || 'une fenêtre' : null;
+  const roues = METALS.map((m, i) => [m.id, Object.values(S.board).filter(p => p.k === 'g' && p.m === i).length]).filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(', ');
+  return { version: PT_VERSION, heure: S.hours, calibre: S.cal ? S.cal.n + '.' + S.cal.etape : null, tics: fmt(S.tics), debit: fmt(rate(S, an)), produits: fmt(S.lifeTotal),
+    jeuOuvertH: +((S.stats.time || 0) / 3600).toFixed(2), revisions: S.revisions || 0, ressortsOr: fmt(S.springs || 0), reputation: S.rep || 0, tension: +(S.tension || 0).toFixed(2),
+    roues: roues || 'aucune', rubis: Object.values(S.board).filter(p => p.k === 'r').length, bloque: !!an.jam, onglet: curTab, reparation: V ? V.id : null, fenetre: titre,
+    ecran: innerWidth + '×' + innerHeight + ' à ' + Math.round((parseFloat(document.documentElement.style.zoom) || 1) * 100) + ' %',
+    journal: (S.log || []).slice(0, 3).map(l => l && l.txt ? l.txt : String(l)) };
+}
+function carnetLigne(e) {
+  const d = new Date(e.quand), x = e.etat;
+  return `=== ${d.toLocaleString('fr-FR')} · ${x.calibre ? 'calibre ' + x.calibre : 'heure ' + x.heure} · ${x.jeuOuvertH} h de jeu ouvert
+${e.texte}
+` +
+    `état : ${x.tics} tics · ${x.debit} / s · ${x.produits} produits · révisions ${x.revisions} · réputation ${x.reputation} · roues ${x.roues} · rubis ${x.rubis}` +
+    `${x.bloque ? ' · BLOQUÉ' : ''} · onglet ${x.onglet}${x.reparation ? ' · réparation ' + x.reparation : ''}${x.fenetre ? ' · fenêtre « ' + x.fenetre + ' »' : ''} · écran ${x.ecran} · ${x.version}` +
+    (x.journal.length ? `
+journal : ${x.journal.join(' / ')}` : '');
+}
+function openCarnet() {
+  if (!TESTEUR) return;
+  const etat = carnetEtat(), n = Array.isArray(S.carnet) ? S.carnet.length : 0;
+  openDlg(`<h3>Carnet du testeur</h3>
+    <p class="muted">Ce que vous voyez, ressentez, attendez ou ne comprenez pas, même en trois mots. L’état de la partie (heure, tics, roues, écran) est noté avec.${n ? ' ' + n + (n > 1 ? ' remarques déjà.' : ' remarque déjà.') : ''}</p>
+    <textarea id="carnetTxt" rows="5" style="width:100%;box-sizing:border-box;resize:vertical;font:inherit;color:inherit;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:10px 12px" placeholder="Par exemple : je ne sais pas quoi faire, j’attends depuis dix minutes…"></textarea>
+    <div class="acts"><button type="button" class="btn" id="carnetFermer">Fermer</button><button type="button" class="btn main" id="carnetOk">Noter (Ctrl+Entrée)</button></div>`, b => {
+    const ta = b.querySelector('#carnetTxt'); setTimeout(() => ta.focus(), 30);
+    const noter = () => {
+      const t = ta.value.trim(); if (!t) { ta.focus(); return; }
+      const e = { quand: new Date().toISOString(), texte: t.slice(0, 2000), etat };
+      if (!Array.isArray(S.carnet)) S.carnet = []; S.carnet.push(e); if (S.carnet.length > 300) S.carnet.shift(); save();
+      try { if (window.horlogerHote && typeof window.horlogerHote.carnet === 'function') window.horlogerHote.carnet(carnetLigne(e)); } catch (err) { /* sans coque : la remarque reste dans la partie */ }
+      closeDlg(); toast('Remarque notée dans le carnet (' + S.carnet.length + ').');
+    };
+    b.querySelector('#carnetOk').addEventListener('click', noter);
+    b.querySelector('#carnetFermer').addEventListener('click', closeDlg);
+    ta.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); noter(); } });
+  });
+}
+if (TESTEUR) {
+  window.addEventListener('keydown', e => { if (e.key === 'F8' && !UI.capture) { e.preventDefault(); openCarnet(); } }, true);
+  const bc = document.createElement('button'); bc.type = 'button'; bc.className = 'icon'; bc.id = 'btnCarnet'; bc.title = 'Carnet du testeur (F8)'; bc.setAttribute('aria-label', 'Carnet du testeur');
+  bc.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9.5l3 3V20.5H6z"/><path d="M9 9h7M9 12.5h7M9 16h4.5"/></svg>';
+  bc.addEventListener('click', openCarnet); $('btnHelp').before(bc);
 }
 function openWelcome() {
   if (dlg.open) return;
@@ -5370,7 +5720,7 @@ function openDemoEnd() {
   if (!DEMO || S.seen.demoEnd) return; S.seen.demoEnd = true;
   openDlg(L`<h3>La démo s’arrête ici</h3>
     <p>La Grande Horloge a sonné l’heure ${HEURES[DEMO_HOURS - 1].n}. Votre mouvement continue de tourner, et vous pouvez encore livrer les commandes ouvertes et réparer les pendules arrivées.</p>
-    <p>Dans le jeu complet : les heures ${HEURES[DEMO_HOURS].n} à XII et leurs complications (la lune, le carillon, le tourbillon, le planétaire), les roues d’acier, d’argent et d’or, le mur des 180 pendules, puis le cabinet des neuf calibres, pour des semaines de jeu en fond.</p>
+    <p>Dans le jeu complet : les heures ${HEURES[DEMO_HOURS].n} à XII et leurs complications (la lune, le carillon, le tourbillon, le planétaire), les roues d’acier, d’argent et d’or, le mur des 180 pendules, puis le cabinet des huit calibres, pour des semaines de jeu en fond.</p>
     <p class="muted">Votre partie se reprendra telle quelle dans le jeu complet (Réglages, « Copier la sauvegarde »).</p>
     <div class="acts"><button type="button" class="btn main" data-close>Continuer à jouer</button></div>`, b => b.querySelector('[data-close]').addEventListener('click', () => { closeDlg(); save(); }));
 }
@@ -5386,9 +5736,9 @@ function openLivre() {
     [L('Commandes livrées'), `${cmdDoneN(S)} / ${CMDS.length}`], [L('Réputation'), L`${S.rep} · ${tools} / ${TOOLS.length} outils`],
     [L('Pendules réparées'), `${repDoneN(S)} / ${REP_N}`], [L('Étoiles'), `${starsN(S)} / ${REP_N * 3}`],
     ...(S.hours >= 12 ? [[L('Calibres achevés'), `${1 + Object.keys(S.calDone).length} / ${CAL_LAST}`], [L('Poinçons'), `${S.poin} · ${fmtM(poinMult(S))}`]] : []),
-    [L('Ouvertures du jeu'), d.sessions || 1], d.firstAt ? [L('Établi repris le'), new Date(d.firstAt).toLocaleDateString(LOCALE)] : null,
+    [L('Ouvertures du jeu'), d.sessions || 1], d.firstAt ? [L('Établi repris le'), fDate(d.firstAt)] : null,
   ].filter(Boolean);
-  const cards = ACH.map(a => { const at = S.ach[a.id], hid = a.hidden && !at; return `<div class="ach${at ? ' on' : ''}">${achIcon(a.id, hid)}<span class="an">${hid ? L('Succès caché') : a.nom}</span><span class="ad">${hid ? L('Il se découvre en jouant.') : a.desc}</span>${at ? `<span class="at">${new Date(at).toLocaleDateString(LOCALE)}</span>` : ''}</div>`; }).join('');
+  const cards = ACH.map(a => { const at = S.ach[a.id], hid = a.hidden && !at; return `<div class="ach${at ? ' on' : ''}">${achIcon(a.id, hid)}<span class="an">${hid ? L('Succès caché') : a.nom}</span><span class="ad">${hid ? L('Il se découvre en jouant.') : a.desc}</span>${at ? `<span class="at">${fDate(at)}</span>` : ''}</div>`; }).join('');
   dlg.classList.add('wide');
   openDlg(L`<h3>Le livre de l’atelier</h3>
     <div class="stats livre-stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>
@@ -5425,13 +5775,18 @@ function openSaveDlg(mode) {
   });
 }
 function loadState(o) {
+  if (V) quitRepair(); clearUndo();   // v4.42 : une sauvegarde restaurée repart sans historique d’annulation ni réparation ouverte
   const keep = S.settings; S = restore(o); S.settings = keep;
   UI.hand = null; UI.preview = null; UI.tiroirSig = ''; UI.watch = null; UI.vitSig = ''; UI.calHtml = null; UI.cmdHtml = null; UI.repHtml = null; UI.toolHtml = null; UI.compHtml = null; UI.achReady = false;
   UI.wasJam = getAn(S).jam; save(); resizeAll(); UI.lastEra = eraOf(S); applyEra(); refreshAll(); renderLivreBtn(); checkAch();
 }
 // l’échelle de l’interface : utile sur le Steam Deck (petit écran) et les grands écrans
-function applyUI() { document.documentElement.style.zoom = String((S.settings.ui || 100) / 100); resizeAll(); }   // la platine se recalcule avec la nouvelle échelle
-function applyA11y() { document.body.classList.toggle('police-simple', S.settings.police === 'simple'); document.body.classList.toggle('contraste', !!S.settings.contraste); }   // police simple, contraste élevé
+// « Automatique » (0, défaut des parties neuves depuis le 13/12) : 100 % jusqu’au 1080p, puis l’interface grandit avec l’écran (jusqu’à 200 %),
+// pour que les écrans 1440p, 21:9 et 4K ne laissent pas le jeu dans une colonne de 1 280 px au milieu
+const autoUi = () => Math.max(1, Math.min(2, Math.round(Math.min(window.innerWidth / 1300, window.innerHeight / 1080) * 20) / 20));
+function applyUI() { document.documentElement.style.zoom = String(S.settings.ui ? S.settings.ui / 100 : autoUi()); resizeAll(); }   // la platine se recalcule avec la nouvelle échelle
+function applyNotation() { NOTATION = S.settings.notation === 'sci' || S.settings.notation === 'ing' ? S.settings.notation : 'lettres'; }   // l’écriture des grands nombres (fmt)
+function applyA11y() { document.body.classList.toggle('police-simple', S.settings.police === 'simple'); document.body.classList.toggle('contraste', !!S.settings.contraste); applyNotation(); }   // police simple, contraste élevé, grands nombres
 /* --- aperçu bandeau (le vrai bandeau Windows viendra avec le prototype Flutter) --- */
 const sCv = $('stripCv'), sCtx = sCv.getContext('2d');
 function setStrip(on) {
@@ -5440,7 +5795,7 @@ function setStrip(on) {
   if (on) { sizeStripCv(); if (UI.hand) setHand(null); hideTip(); UI.stripHtml = null; renderStrip(); $('stripBack').focus(); if (S.settings.desk === 'mini') S.seen.mini = true; }
   else $('btnStrip').focus();
 }
-function sizeStripCv() { const d = Math.min(window.devicePixelRatio || 1, 2); sCv.width = sCv.height = Math.round((S.settings.desk === 'mini' ? 200 : 80) * d); }
+function sizeStripCv() { const d = densite(3); sCv.width = sCv.height = Math.round((S.settings.desk === 'mini' ? 200 : 80) * d); }
 // deux formes d’aperçu : le bandeau en bas de l’écran, ou la petite fenêtre dans un coin
 function setDeskMode(m) {
   S.settings.desk = m; $('desk').classList.toggle('mini', m === 'mini');
@@ -5475,9 +5830,10 @@ function renderStrip() {
 function drawStrip() {
   if (!UI.strip) return;
   sCtx.setTransform(1, 0, 0, 1, 0, 0); sCtx.clearRect(0, 0, sCv.width, sCv.height);
-  sCtx.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, sCv.width, sCv.height);
+  sCtx.imageSmoothingQuality = 'high'; sCtx.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, sCv.width, sCv.height);
 }
 $('btnHelp').addEventListener('click', openHelp);
+$('btnProd').addEventListener('click', () => { audioInit(); openProd(); });
 $('btnSettings').addEventListener('click', openSettings);
 $('btnRev').addEventListener('click', () => { audioInit(); openRevise(); });
 $('btnSound').addEventListener('click', () => { audioInit(); S.settings.mute = !S.settings.mute; if (!S.settings.mute && S.settings.vol === 0) S.settings.vol = 0.5; setVolume(); renderSoundBtn(); save(); });
@@ -5496,7 +5852,7 @@ function frame(now) { requestAnimationFrame(frame); pollPad(now); step(now); }
 setInterval(() => { if (document.visibilityState === 'visible' && performance.now() - (UI.lastStep || 0) > 1500) step(performance.now()); }, 1000);
 // un pas de jeu : appelé à chaque image, ou par la coque quand la fenêtre est réduite et que le bandeau est ouvert
 function step(now) {
-  UI.lastStep = performance.now();
+  UI.lastStep = performance.now(); UI.tNow = now; bannerPas(now);
   if (UI.crownUntil && performance.now() > UI.crownUntil) { UI.crownPtr = false; UI.crownUntil = 0; }   // le bandeau a lâché la couronne sans le dire
   // fenêtre au second plan (le joueur travaille à côté) : moins d’images, le jeu calcule pareil
   const fps = Math.min(S.settings.fps || 60, !document.hasFocus() && S.settings.fpsBg ? S.settings.fpsBg : 60);
@@ -5531,7 +5887,7 @@ function step(now) {
   drawBoard(now, dtReal); drawStrip();
   if (UI.watch && S.cal) updateWatch(UI.watch, S.cal.etape, Date.now());   // le balancier bat, la trotteuse avance
   uiAcc += dtReal; if (uiAcc > 0.12) { uiAcc = 0; renderTop(); renderComps(); renderHint(); renderStrip(); }
-  if ((UI.shopAcc = (UI.shopAcc || 0) + dtReal) > 0.3) { UI.shopAcc = 0; renderShop(); renderCmds(); renderReps(); renderAtelier(); if (curTab === "calibres") renderCalibres(); renderTabs(); checkAch(); }
+  if ((UI.shopAcc = (UI.shopAcc || 0) + dtReal) > 0.3) { UI.shopAcc = 0; renderShop(); renderRachat(); renderCmds(); renderReps(); renderAtelier(); if (curTab === "calibres") renderCalibres(); renderTabs(); checkAch(); }
   saveAcc += dtReal; if (saveAcc > 5) { saveAcc = 0; save(); }
 }
 
@@ -5545,7 +5901,7 @@ function boot(data) {
     if (hote && hote.sauvegardeInitiale) { const o = JSON.parse(hote.sauvegardeInitiale); if (o && o.v === 1 && (!saved || !saved.stats || !o.stats || o.stats.time >= saved.stats.time)) saved = o; }
   } catch (e) { /* fichier illisible : le stockage local reste */ }
   if (saved) {
-    S = restore(saved);
+    S = restore(saved); applyNotation();
     const away = (Date.now() - (saved.last || Date.now())) / 1000;
     const before = snapOf(), g = offlineGain(away);
     // absence longue : un récapitulatif complet ; absence courte : une simple annonce
@@ -5555,6 +5911,7 @@ function boot(data) {
     if (g > 0) logEv(L`Absence de ${fmtT(away)} : +${fmt(g)} tics.`);
   }
   S.stats.sessions = (S.stats.sessions || 0) + 1;
+  try { if (window.horlogerHote && window.horlogerHote.langueJeu) window.horlogerHote.langueJeu(LANG); } catch (e) { /* coque ancienne */ }   // v4.42 : le menu de l’icône et le bandeau suivent la langue du jeu
   if (!S.stats.firstAt && S.stats.time < 60) S.stats.firstAt = Date.now();
   const fresh = !S.seen.welcome && S.stats.time < 30;
   // dans la coque, hors mode développement : plus de commandes de test (vitesse, encadré « Nouveau », « Maquette jouable »)
@@ -5595,8 +5952,8 @@ function boot(data) {
   checkAch(); renderLivreBtn();   // les succès déjà acquis par une vieille partie sont notés sans annonce
   if (fresh) setTimeout(openWelcome, 600);
   else if (DEMO && S.hours >= DEMO_HOURS) setTimeout(openDemoEnd, 1200);
-  if (window.ResizeObserver) new ResizeObserver(() => resize()).observe($('boardWrap'));
-  window.addEventListener('resize', resize);   // la hauteur de la fenêtre compte aussi (la largeur de la colonne ne bouge pas toujours)
+  if (window.ResizeObserver) { let roAttente = 0; const ro = new ResizeObserver(() => { if (!roAttente) roAttente = requestAnimationFrame(() => { roAttente = 0; resize(); }); }); ro.observe($('boardWrap')); ro.observe($('hint')); ro.observe($('repbar')); ro.observe($('news')); const hd = document.querySelector('header.top'); if (hd) ro.observe(hd); const wd = document.querySelector('.bench .winder'); if (wd) ro.observe(wd); }   // la ligne de conseil, la barre de réparation et le remontoir changent de hauteur : la platine suit, une image plus tard (pas de boucle d’observation) (13/12)
+  window.addEventListener('resize', () => { if (!S.settings.ui) applyUI(); else resize(); });   // la hauteur de la fenêtre compte aussi (la largeur de la colonne ne bouge pas toujours)
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); goneAway(); } else cameBack(); ambTick(); });
   setDeskMode(S.settings.desk === 'mini' ? 'mini' : 'strip');
   window.addEventListener('pagehide', save);
