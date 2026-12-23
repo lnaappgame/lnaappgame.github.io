@@ -987,7 +987,7 @@ const UPGRADES = [
   { id: 'echap', nom: L('Réglage de l’échappement'), max: 4, unlock: S => S.comps.includes('echappement'), cost: l => K.echapC0 * Math.pow(K.echapG, l),
     eff: l => L`Tension minimale : ${Math.round(echapFloorL(l) * 100)} % → ${Math.round(echapFloorL(l + 1) * 100)} %` },
   ...METALS.map((m, i) => ({ id: 'taille' + i, metal: i, nom: L('Taille fine · ') + m.nom.toLowerCase(), get max() { return K.tailleMax; },
-    unlock: S => S.hours >= m.heure, cost: l => m.c0 * K.tailleC * Math.pow(K.tailleG, l),
+    unlock: S => metalOpen(S, i), cost: l => m.c0 * K.tailleC * Math.pow(K.tailleG, l),
     eff: l => L`Les roues ${m.de} produisent ${Math.round((K.tailleMul - 1) * 100)} % de plus (${fmtM(K.tailleMul ** l)} → ${fmtM(K.tailleMul ** (l + 1))})` })),
 ];
 const freshUp = () => { const u = { huile: 0, ressort: 0, echap: 0 }; METALS.forEach((m, i) => u['taille' + i] = 0); return u; };
@@ -1370,6 +1370,7 @@ function grantHour(S, ev) {
   const h = HEURES[S.hours]; S.hours++;
   if (h.comp && !S.comps.includes(h.comp)) S.comps.push(h.comp);
   if (h.ring) S.ring = Math.max(S.ring, h.ring);
+  if (b2On(S) && S.board[B2KEY] && !S.board[B2KEY].fx) lift(S, B2KEY);   // v4.42 : la pièce qui occupait la place du second barillet retourne au tiroir
   if (S.hours >= 12) S.ended = true;
   dirty(S); ev && ev.push({ t: 'hour', h: S.hours });
 }
@@ -1441,6 +1442,7 @@ function metalVisible(S, m) {
     const nxt = METALS.find((x, i) => x.cal && !metalOpen(S, i)); return nxt === M;   // la prochaine matière, en aperçu
   }
   if (!S.cal) return true;
+  if (getAn(S).planet) return metalOpen(S, m);   // v4.42 : le planétaire en marche veut tous les métaux
   const sig = S.cal.n + '|' + S.revisions;
   if (metalUI.sig !== sig) { metalUI.sig = sig; metalUI.best = 0; }
   METALS.forEach((x, i) => { if (i > metalUI.best && metalOpen(S, i) && (S.owned[i] > 0 || gearCost(S, i) <= S.tics)) metalUI.best = i; });
@@ -1939,7 +1941,9 @@ let S = newState();
 const UI = { hand: null, handFrom: null, hover: null, preview: null, windPtr: false, windKey: false, crownPtr: false,
   dragFrom: null, dragging: false, downXY: null, kbCursor: null, kbFocus: false, kbX: null, zone: 'plate', pad: null, padWind: false, padActive: false, floats: [], sparks: [], undo: [], phi: 0, windAngle: 0, shakeT: 0, ringAnim: -9 };
 
-function serialize() { const o = Object.assign({}, S); delete o._an; o.last = Date.now(); return JSON.stringify(o); }
+// v4.42 : « last » est l’instant jusqu’où la partie a été calculée (UI.simDate), pas celui de l’écriture. Fenêtre réduite, la page ne calcule rien ;
+// fermée sans avoir été rouverte, elle se sauvegardait « à l’instant » et les heures passées réduite étaient perdues (preuve t26 de la relecture du 22/12).
+function serialize() { const o = Object.assign({}, S); delete o._an; o.last = (typeof UI !== 'undefined' && UI.simDate) || Date.now(); return JSON.stringify(o); }
 function restore(o) {
   const base = newState();
   if (!o || typeof o !== 'object' || o.v !== 1) return base;
@@ -1959,6 +1963,7 @@ function restore(o) {
   // les ponts (v4.34) : une sauvegarde d’avant n’en a pas ; une pièce du pont sans axe retourne dans le tiroir
   base.pont = o.pont && typeof o.pont === 'object' ? o.pont : {}; base.ownedPont = Object.assign({ G: 0, p: 0 }, o.ownedPont || {}); base.planPont = o.planPont && typeof o.planPont === 'object' ? o.planPont : null;
   for (const k in base.pont) { const p = base.pont[k]; if (!PONT_PIECES[p.k] || !axisAt(base, k)) { delete base.pont[k]; if (PONT_PIECES[p.k]) base.tiroir[p.k].push(p.paid || 0); } }
+  for (const k of ['tics', 'runTotal', 'lifeTotal', 'springs', 'rep', 'tension']) if (typeof base[k] !== 'number' || !Number.isFinite(base[k])) base[k] = 0;   // v4.42
   base.calDone = o.calDone || {}; base.poin = o.poin || 0;
   if (base.cal && !CALS[base.cal.n]) base.cal = null;
   if (base.cal) { placeFixed(base); if (base.cal.since == null) base.cal.since = base.stats.time; }
@@ -1967,7 +1972,7 @@ function restore(o) {
 // la sauvegarde : dans le navigateur, le stockage local ; dans la coque Electron, en plus, le fichier du jeu par le pont `horlogerHote`
 function save() {
   let s = null;
-  try { s = serialize(); localStorage.setItem(SAVE_KEY, s); } catch (e) { /* stockage indisponible : la partie continue */ }
+  try { s = serialize(); localStorage.setItem(SAVE_KEY, s); } catch (e) { if (!window.horlogerHote && !UI.saveAverti) { UI.saveAverti = true; setTimeout(() => toast(L('Ce navigateur refuse d’enregistrer la partie. Pour ne pas la perdre, copiez-la : Réglages, « Copier la sauvegarde ».'), 12000), 50); } }   // v4.42 : la partie continue, mais le joueur le sait
   try { if (s && window.horlogerHote) window.horlogerHote.ecrire(s); } catch (e) { /* le pont a échoué : le stockage local reste */ }
 }
 function loadSaved() {
@@ -5576,7 +5581,7 @@ function openEnd() {
 // le premier lancement : on pose le décor en trois phrases, le reste s’apprend en jouant
 /* ---- Le test public (porte 1 de la redteam du 1er décembre 2026) : relevés dans le stockage local, deux boutons de courriel, aucun serveur ni compte.
    Mesures du brief : retour le lendemain et à J3 (jours distincts joués), heure III atteinte (heure maximale), intention d'être prévenu (le courriel). ---- */
-const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.42';
+const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.43';
 /* ---- Le compteur anonyme de la démo en ligne (GoatCounter, « ajoute le compteur » de Damien le 3 décembre 2026) : ni cookie, ni identifiant, ni script tiers,
    une simple image demandée à GoatCounter, qui ne garde ni l'adresse IP ni le navigateur. Seulement sur le site du studio et sur itch.io, en https, hors « Do Not Track » / GPC.
    Une visite par chargement (GoatCounter regroupe les rechargements, et la page d'où l'on vient dit Reddit, Discord ou itch.io), puis chaque étape une seule fois par navigateur :
@@ -5874,6 +5879,7 @@ function step(now) {
   let dtG = dtReal * S.settings.speed;
   while (dtG > 0) { const st = Math.min(0.25, dtG); tick(S, st, holding, ev); dtG -= st; }
   S.stats.real += dtReal;
+  UI.simDate = Date.now();   // v4.42 : la partie est calculée jusqu’à maintenant
   if (holding) {
     UI.windAngle += dtReal * (S.tension < 1 ? 2.4 : 0.2);
     ratchetAcc += Math.max(0, S.tension - before) * 30; while (ratchetAcc >= 1) { ratchetAcc -= 1; SND.ratchet(); }
@@ -5911,6 +5917,7 @@ function boot(data) {
     if (g > 0) logEv(L`Absence de ${fmtT(away)} : +${fmt(g)} tics.`);
   }
   S.stats.sessions = (S.stats.sessions || 0) + 1;
+  UI.simDate = Date.now();
   try { if (window.horlogerHote && window.horlogerHote.langueJeu) window.horlogerHote.langueJeu(LANG); } catch (e) { /* coque ancienne */ }   // v4.42 : le menu de l’icône et le bandeau suivent la langue du jeu
   if (!S.stats.firstAt && S.stats.time < 60) S.stats.firstAt = Date.now();
   const fresh = !S.seen.welcome && S.stats.time < 30;
@@ -5956,7 +5963,7 @@ function boot(data) {
   window.addEventListener('resize', () => { if (!S.settings.ui) applyUI(); else resize(); });   // la hauteur de la fenêtre compte aussi (la largeur de la colonne ne bouge pas toujours)
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); goneAway(); } else cameBack(); ambTick(); });
   setDeskMode(S.settings.desk === 'mini' ? 'mini' : 'strip');
-  window.addEventListener('pagehide', save);
+  window.addEventListener('pagehide', () => { try { if (lastFrame && performance.now() - lastFrame > 2000) step(performance.now()); } catch (e) { /* on sauvegarde quand même */ } save(); });   // v4.42 : rattrapage avant la sauvegarde de fermeture
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => serialize());
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { plateCache = null; });
   requestAnimationFrame(frame);
