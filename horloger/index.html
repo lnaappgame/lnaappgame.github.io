@@ -366,6 +366,12 @@ dialog.wide { max-width: min(880px, calc(100vw - 32px)); width: 880px; }
 .calfacts { display: flex; flex-wrap: wrap; gap: 6px; }
 .calgo { align-self: stretch; }
 .vitrine { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.etagere { margin-top: 12px; }
+.etagere[hidden] { display: none; }
+.etag-t { font-family: var(--font-display); font-weight: 600; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--gilt); margin: 0 0 6px; }
+.etag { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 8px 6px 4px; border-bottom: 3px solid #6a4e26; background: linear-gradient(180deg, transparent 70%, rgba(106, 78, 38, .25)); border-radius: 10px 10px 2px 2px; }
+.souv { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; font-size: 10.5px; line-height: 1.15; color: var(--muted); }
+.souv.vide span { width: 40px; height: 40px; border-radius: 50%; border: 1px dashed var(--line); display: grid; place-items: center; color: var(--faint); font-family: var(--font-display); }
 .vit { border: 1px solid var(--line-soft); border-radius: 12px; padding: 8px 4px 7px; background: rgba(0,0,0,.16); text-align: center; display: flex; flex-direction: column; gap: 3px; align-items: center; }
 .vit svg { width: 100%; max-width: 84px; height: auto; display: block; }
 .vit .vn { font-family: var(--font-display); font-weight: 600; font-size: 11.5px; letter-spacing: .05em; color: var(--gilt-hi); line-height: 1.15; }
@@ -688,6 +694,7 @@ dialog.wide .cap { max-height: 78vh; cursor: default; }
       <h2>La vitrine <span class="aside" id="vitAside"></span></h2>
       <p class="secnote">Chaque calibre achevé rejoint la vitrine, avec la Grande Horloge.</p>
       <div class="vitrine" id="vitrine"></div>
+      <div class="etagere" id="etagere" hidden></div>
     </section>
     <section class="sec" data-tab="etabli">
       <h2>Tiroir <span class="aside" id="resAside"></span></h2>
@@ -909,7 +916,9 @@ const K = {
   springBonus: 0.1, revK: 1e5, revPow: 0.4,
   rodBase: 1800, rodStep: 0.12,                  // rodage : 1er niveau après 30 min de rotation, +12 % par niveau
   repBonus: 0.05,                                // réputation : +5 % de production par point
-  filetH: 3.5, filetHeure: 4, filetCal: true,                    // le filet des nouveautés (v4.42) : après l’heure IV, 3 h 30 de jeu ouvert sans rien de neuf font venir une pendule (0 = sans filet)
+  filetH: 3.5, filetHeure: 4, filetCal: true,    // le filet des nouveautés (v4.42) : après l’heure IV, 3 h 30 de jeu ouvert sans rien de neuf font venir une pendule (0 = sans filet)
+  visiteMin: 30,                                 // v4.45 : quand les 180 pendules sont arrivées, le filet fait passer le client du calibre, qui laisse 30 min de production d’avance (0 = rien)
+  apprenti: true, apprPas: 45,                   // l’apprenti (v4.44) : un passage toutes les 45 s de jeu à l’écran
   pendFin: 1800,                                 // après le dernier calibre : les pendules qui restent arrivent une par demi-heure de jeu ouvert (v4.42)
   pendTot: 8, pendPas: 900,                      // pendules du début : dès l’heure II, une par quart d’heure de jeu ouvert, pendTot au plus (0 = comme avant la v4.40)
   // calées au simulateur « journées PC » (1 h active, 7 h en fond, le reste fermé) : heures I-III dans la 1re heure,
@@ -1003,6 +1012,12 @@ const TOOLS = [
   { id: 'cabinotier', nom: L('L’établi du cabinotier'), rep: 26, desc: L('Chaque complication posée et entraînée ajoute 15 % à toute la production.') },
 ];
 const TOOL = Object.fromEntries(TOOLS.map(t => [t.id, t]));
+/* v4.44 (23/12) : l’apprenti, hors de la liste des six outils (le succès « L’établi complet » ne change pas). Le fils de la boulangère entre en apprentissage
+   à 40 points de réputation : après une révision, il rachète et repose la platine selon le dernier plan, au fil des tics, sans jamais dépenser plus du quart
+   de la caisse pour une pièce. Il ne travaille que jeu ouvert, jamais pendant une réparation, une pièce en main ou une fenêtre ouverte ; une case le met au repos.
+   Il ne touche pas au robot du simulateur (qui rachète déjà de lui-même) : la courbe ne bouge pas. Pour le retirer : K.apprenti = false. */
+const APPRENTI_REP = 40;
+const hasApprenti = S => !!K.apprenti && (S.rep || 0) >= APPRENTI_REP;
 const hasTool = (S, id) => (S.rep || 0) >= TOOL[id].rep && (!TOOL[id].heure || S.hours >= TOOL[id].heure);
 const gravCount = S => hasTool(S, 'burin') ? 1 + Math.floor(((S.rep || 0) - TOOL.burin.rep) / 6) : 0;
 const rubisBonus = S => K.rubisBonus + (hasTool(S, 'pince') ? 0.2 : 0);
@@ -1103,6 +1118,17 @@ const CALS = [
     look: { boite: 'rond', metal: ['#ffffff', '#cfd3d6', '#7f868c'], cadran: 'grande', fond: ['#fdfbf3', '#efe8d4', '#ddd3b8'], encre: '#2a2418', index: 'romain', aig: 'breguet', aigC: '#24409c' } },
 ];
 const CAL_LAST = 9;
+// v4.45 : les visites des clients (le mur des pendules plein) : qui passe, puis trois mots, tour à tour
+const VISITES = {
+  2: { passe: L('Le collectionneur passe voir sa montre.'), mots: [L('Je ne viens pas vous presser, je viens regarder. On dirait déjà qu’elle respire.'), L('J’ai vidé une vitrine chez moi : elle n’attend plus que sa montre.'), L('Laissez-moi écouter le tic-tac une minute, et je file.')] },
+  3: { passe: L('La danseuse passe voir sa montre.'), mots: [L('Entre deux répétitions… Elle est déjà si fine ?'), L('Je l’imagine au poignet pendant les pirouettes : elle ne doit rien peser.'), L('Le chef d’orchestre m’a demandé l’heure. Bientôt, je pourrai lui répondre.')] },
+  4: { passe: L('L’explorateur passe voir sa montre.'), mots: [L('Mes malles sont prêtes. Il ne manque que la montre.'), L('Là-bas, pas un horloger à mille lieues : elle doit tenir un mois.'), L('J’ai tracé la route sur la carte. Je pars dès qu’elle bat.')] },
+  5: { passe: L('L’archiviste passe voir sa montre.'), mots: [L('J’ai noté la date de ma visite. Elle, elle s’en souviendra toute seule.'), L('Février aura vingt-neuf jours dans quatre ans : elle le saura ?'), L('Mes registres attendent leur gardienne.')] },
+  6: { passe: L('Le diplomate passe voir sa montre.'), mots: [L('Discrétion, toujours : je ne suis pas venu.'), L('Le sommet a lieu dans trois semaines. Elle doit glisser sous la manchette.'), L('On m’a demandé d’où viendrait ma montre. J’ai souri.')] },
+  7: { passe: L('La navigatrice passe voir sa montre.'), mots: [L('Le vent tourne, la mer se creuse : la force, elle, doit rester égale.'), L('Au large, je n’aurai qu’elle pour faire le point.'), L('Pardon pour le sel sur mes bottes : je descends du quai.')] },
+  8: { passe: L('Les jumeaux passent voir leur montre.'), mots: [L('On peut voir ? Elle est vraiment pareille des deux côtés ?'), L('Mon frère veut le cadran de gauche. Moi aussi.'), L('On a tiré à pile ou face pour savoir qui la portera le premier.')] },
+  9: { passe: L('Le maire de la vallée passe voir la Grande Complication.'), mots: [L('Toute la vallée me demande des nouvelles, alors je suis venu en voir.'), L('On a déjà prévu la fête. Prenez votre temps… mais pas trop.'), L('Les enfants de l’école ont dessiné votre montre. Elle est moins belle que la vraie.')] },
+};
 // étapes des calibres : tics produits sur le calibre (calées au simulateur « journées PC », voir NOTES-MAQUETTE.md)
 const CAL_CIBLES = {
   // v4.1 (28/11) : calibres 03 (5 jours) et 08 (6 jours) raccourcis ; recalé avec les pendules qui continuent (180)
@@ -1165,6 +1191,8 @@ function newState() {
     rodage: {}, rep: 0, cmdDone: {}, cmdData: {}, repStars: {}, grav: [],
     cal: null, calDone: {}, poin: 0, ach: {}, log: [], carnet: [],
     pendFil: 0, filN: null, filAt: 0, filVu: 0,   // le filet des nouveautés (v4.42)
+    visites: 0,   // les visites des clients de calibre, quand le mur des pendules est plein (v4.45)
+    amorce: null, amorceM: 0,   // le pivot et le métal de la roue de départ posée par le rachat après une révision (v4.45)
     stats: { time: 0, rings: 0, real: 0, bestRate: 0, offline: 0, sessions: 0, firstAt: 0 },
     settings: { speed: 1, vol: 0.55, mute: true, muteDefault: 2, tictac: true, motion: 'auto', fps: 60, hints: true, autoPlan: true, fpsBg: 30, ui: 0, ambAtelier: 0.5, ambPluie: 0.15, ambMusique: 0.35, ambFond: false, police: 'cinzel', contraste: false, lang: 'auto', notation: 'lettres' },
     last: Date.now(),
@@ -1220,12 +1248,21 @@ function bfs(B, P, root, color, parent, phase, cycle, ex, rootPhase) {
   return { order, jam, ratio };
 }
 function analyze(S) {
+  const an = analyzeAvec(S, null);
+  if (!S.cal && an.bars.length && (an.jam || an.b2conflict)) {   // v4.44 : le second barillet débrayé, pour de bon (relecture du code, point 1)
+    const alt = analyzeAvec(S, []);
+    if (!alt.jam) { alt.b2conflict = true; alt.barsVus = an.bars; return alt; }
+    BARS = new Set(an.bars);   // le blocage vient d’ailleurs : on garde l’analyse complète
+  }
+  return an;
+}
+function analyzeAvec(S, barsForces) {
   const B = S.board, P = S.pont || {}, C = S.cal ? CALS[S.cal.n] : null;
   const an = { jam: false, ratio: false, cycle: new Set(), info: {}, base: 0, metals: 0, moon: false, moonWrong: false,
     car: false, echap: false, planet: false, turning: 0, idle: 0, gears: 0, color: {}, phase: {}, ex: {},
     comps: 0, twin: 0, cadrans: 0, quantOk: 0, quantWrong: 0, lum: 0, chain: 0, pairs: 0, maxE: 0, ponts: 0, pignons: 0, feet: new Set() };
   const parent = {};
-  const bars = barsOf(S); BARS = bars.length ? new Set(bars) : null;
+  const bars = barsForces || barsOf(S); BARS = bars.length ? new Set(bars) : null;
   an.bars = bars; an.b2 = bars[0] || null;
   an.couvert = new Set();   // sous un pont (l’axe et ses six voisines), les pivots sont tenus des deux côtés : ces roues produisent le double
   for (const k in P) { if (P[k].k === 'G') { an.ponts++; for (const f of pontFeetOf(k)) an.feet.add(f); an.couvert.add(k); const [q, r] = pk(k); for (const [dq, dr] of DIRS) an.couvert.add(key(q + dq, r + dr)); } else an.pignons++; }
@@ -1235,7 +1272,7 @@ function analyze(S) {
   for (const b of bars) {
     if (b in an.color) {
       // relié à un barillet : il doit tourner dans le même sens (sinon tout se bloque)
-      if (an.color[b] !== 0) { an.b2conflict = true; if (S.cal) { an.jam = true; if (!an.cycle.size) markPath(an.cycle, parent, b); } }   // v4.42 : hors calibres, débrayé au lieu de tout bloquer
+      if (an.color[b] !== 0) { an.jam = true; an.b2conflict = true; if (!an.cycle.size) markPath(an.cycle, parent, b); }   // hors calibres, analyze() refait l’analyse sans lui (v4.44)
       else if (mainSet.has(b)) an.twin++;
     } else {
       const p2 = {};
@@ -1400,14 +1437,26 @@ function rodage(S, an, dt, ev) {
    l’heure XII ne bouge pas (jour 18,0 contre 18,0), la réputation à l’heure XII monte de 159 à 204. Ce sont les mêmes pendules, plus tôt :
    le mur des 180 se remplit avant la fin. Seul le jeu ouvert compte, comme pour les autres pendules. */
 const cmdOpenS = (S, c) => c.cal ? calCmdOpen(S, c, calProg(S)) : (S.hours > c.at[0] || (S.hours === c.at[0] && hourFracLog(S) >= c.at[1]));
-const nouvN = S => S.hours + CMDS.filter(c => cmdOpenS(S, c)).length + JALONS.filter(j => jalonOn(S, j)).length + Math.max(repByHour(S), repByTime(S)) + (S.cal ? S.cal.n * 100 + S.cal.etape : 0);
-function filet(S) {
-  if (!K.filetH || S.hours < K.filetHeure || (!K.filetCal && (S.cal || S.hours >= 12))) return;   // filetCal : le filet aussi dans les calibres
+// v4.45 : les pendules comptées sont celles qui arrivent vraiment (180 au plus) : au-delà, le compte au temps montait encore toutes les 5 h et retenait le filet sans rien montrer
+const nouvN = S => S.hours + CMDS.filter(c => cmdOpenS(S, c)).length + JALONS.filter(j => jalonOn(S, j)).length + repOpenCountS(S) + (S.visites || 0) + (S.cal ? S.cal.n * 100 + S.cal.etape : 0);
+/* v4.45 (23/12) : le mur plein. Mesure du calendrier 4.43 : le joueur « surtout en fond » a reçu ses 180 pendules avant le calibre 09, et le filet
+   n’avait plus rien à donner (8 h 40 de jeu ouvert sans rien de neuf). Désormais, dans un calibre, quand plus aucune pendule ne reste à venir,
+   le filet fait passer le client : un mot sur sa montre, et une avance de K.visiteMin minutes de production. */
+function filet(S, ev) {
+  if (!K.filetH || DEMO || S.hours < K.filetHeure || (!K.filetCal && (S.cal || S.hours >= 12))) return;   // filetCal : le filet aussi dans les calibres
   if (S.stats.time - (S.filVu || 0) < 60) return;   // un contrôle par minute de jeu ouvert suffit
   S.filVu = S.stats.time;
   const nv = nouvN(S);
   if (nv !== S.filN) { S.filN = nv; S.filAt = S.stats.time; }
-  else if (S.stats.time - (S.filAt || 0) >= K.filetH * 3600) { S.pendFil = (S.pendFil || 0) + 1; S.filAt = S.stats.time; }
+  else if (S.stats.time - (S.filAt || 0) >= K.filetH * 3600) {
+    if (S.cal && S.cal.etape < 10 && K.visiteMin > 0 && VISITES[S.cal.n] && repOpenCountS(S) >= REP_N) {
+      // relecture du 23/12 : la production de fond (ni ressort tendu ni pleine lune), et pas de visite à « +0 tic » sur une platine vide ou bloquée
+      const an = getAn(S), keep = S.tension; S.tension = an.echap ? echapFloor(S) : 0; const P = rate(S, an, false); S.tension = keep;
+      if (!(P > 0)) { S.filAt = S.stats.time - K.filetH * 3600 + 300; return; }   // le client repasse dans 5 min
+      S.filAt = S.stats.time; const g = P * K.visiteMin * 60; earn(S, g); S.visites = (S.visites || 0) + 1;
+      ev && ev.push({ t: 'visite', n: S.cal.n, i: S.visites, g });
+    } else { S.filAt = S.stats.time; if (repOpenCountS(S) < REP_N) S.pendFil = (S.pendFil || 0) + 1; }   // mur plein hors d’un calibre en cours : rien
+  }
 }
 function tick(S, dt, holding, ev) {
   const an = getAn(S);
@@ -1423,7 +1472,7 @@ function tick(S, dt, holding, ev) {
   earn(S, rate(S, an) * dt);
   S.stats.time += dt;
   checkHours(S, ev);
-  filet(S);
+  filet(S, ev);
 }
 
 const gearCost = (S, m) => METALS[m].c0 * Math.pow(K.costG, S.owned[m]);
@@ -1580,11 +1629,17 @@ const revGain = S => Math.floor(Math.pow(S.runTotal / K.revK, K.revPow));
 const nextSpringAt = S => K.revK * Math.pow(revGain(S) + 1, 1 / K.revPow);
 // v4.42 (22/12) : quand réviser ? Le jeu le dit. Le repère est celui du robot qui a servi à régler la courbe : la révision vaut le coup quand elle double la production.
 const revRatio = S => (1 + K.springBonus * (S.springs + revGain(S))) / (1 + K.springBonus * S.springs);
-const revMoment = S => { const r = revRatio(S); return revGain(S) < 1 ? 'rien' : r < 1.25 ? 'tot' : r < 2 ? 'possible' : 'bon'; };
+const revMoment = S => { const r = revRatio(S); if (revGain(S) < 1) return 'rien'; if (r < 1.25) return 'tot'; if (r < 2) return 'possible';
+  const cible = S.cal ? (S.cal.etape < 10 ? CAL_CIBLES[S.cal.n][S.cal.etape] : Infinity) : S.hours < 12 ? K.cibles[S.hours] : Infinity, fait = S.cal ? S.cal.total : S.lifeTotal, P = rate(S);
+  return isFinite(cible) && P > 0 && (cible - fait) / P < 180 ? 'possible' : 'bon'; };   // v4.44 : comme le robot, pas à trois minutes de l’heure suivante
 function revise(S) {
   const g = revGain(S); if (!revOpen(S) || g < 1) return 0;
-  const plan = {}; for (const k in S.board) { const p = S.board[k]; if (p.k !== 'c') plan[k] = itemOf(p); }
-  S.plan = plan; S.springs += g; S.revisions++;
+  // v4.45 (relecture du 23/12, défaut ancien de la v4.42) : le plan ne garde que les roues qui tournent. Une roue immobile au moment de la révision
+  // y restait : le rachat ne la reposait jamais (elle ne tournerait pas), et « Racheter selon le plan » restait allumé sans effet jusqu’à la révision suivante.
+  // Platine bloquée : rien ne tourne, on garde tout, comme avant.
+  const an0 = getAn(S), tourne = k => an0.jam || !an0.info[k] || an0.info[k].turn;
+  const plan = {}; for (const k in S.board) { const p = S.board[k]; if (p.k !== 'c' && (p.k !== 'g' || tourne(k))) plan[k] = itemOf(p); }
+  S.plan = plan; S.springs += g; S.revisions++; S.amorce = null;
   S.planPont = {}; for (const k in S.pont) S.planPont[k] = S.pont[k].k; S.pont = {}; S.ownedPont = { G: 0, p: 0 };   // le pont aussi repart de zéro, le plan le garde
   S.tics = START_TICS; S.runTotal = 0; S.owned = METALS.map(() => 0); S.rubisOwned = 0; S.tiroir = { g: METALS.map(() => 0), rubis: 0, G: [], p: [] };
   for (const k in S.board) if (S.board[k].k !== 'c') delete S.board[k];
@@ -1804,7 +1859,7 @@ function simulateCore(opts) {
     if (o.forceAt) while (S.hours < 12 && t >= o.forceAt[S.hours] * 60) { log.forced = log.forced || []; log.forced.push(S.lifeTotal); grantHour(S, ev); }
     if (o.calAt && S.cal) while (S.cal.etape < 10 && forcedIdx < o.calAt.length && t >= o.calAt[forcedIdx] * DAY) { log.calForced = log.calForced || []; log.calForced.push(Number(S.cal.total.toPrecision(3))); forcedIdx++; grantEtape(S, ev); }
     while (t >= (log.life.length + 1) * 60 * (o.days ? 60 : 1)) log.life.push(S.lifeTotal);
-    for (const e of ev) if (e.t === 'rod' && !lvSeen[e.lvl]) { lvSeen[e.lvl] = true; news('rod'); }
+    for (const e of ev) if (e.t === 'rod' && !lvSeen[e.lvl]) { lvSeen[e.lvl] = true; news('rod'); } else if (e.t === 'visite') { news('visite'); log.visites = (log.visites || 0) + 1; }   // v4.45
     if (phase !== 'off') {   // nouveautés visibles en jeu ouvert : commandes qui arrivent, réparations ouvertes, jalons de la Grande Horloge
       const fr = o.forceAt ? fracOf() : hourFracLog(S);
       const unl = CMDS.filter(cmdOpenSim).length + JALONS.filter(j => S.hours > j.h || (S.hours === j.h && fr >= j.f)).length + repOpenCountS(S) + (S.cal ? S.cal.n * 100 : 0);
@@ -1899,7 +1954,7 @@ window.__horlogerCalFit = (days, extra = {}) => {
 window.__horlogerCalPlay = (extra = {}) => {
   const r = simulate(Object.assign({ startState: window.__xii, cal: true, days: true, hoursMax: 24 * 200, dt: 20 }, extra));
   const by = {}; for (const c of r.cals) if (c.e) (by[c.n] = by[c.n] || []).push(c.day);
-  return { etapes: by, fin: r.cals.filter(c => c.e === 10).map(c => L`${c.n}: j${c.day} rev${c.revs} P=${c.rate} roues=${c.gears}`), walls: r.walls, days: +(r.totalMin / 1440).toFixed(1), revs: r.revs.length };
+  return { etapes: by, fin: r.cals.filter(c => c.e === 10).map(c => L`${c.n}: j${c.day} rev${c.revs} P=${c.rate} roues=${c.gears}`), walls: r.walls, days: +(r.totalMin / 1440).toFixed(1), revs: r.revs.length, visites: r.visites || 0 };
 };
 // accès de test (console) : __horloger.S, __horloger.apply()
 window.__horloger = { get S() { return S; }, get V() { return V; }, get UI() { return UI; },
@@ -1929,7 +1984,9 @@ window.__horloger = { get S() { return S; }, get V() { return V; }, get UI() { r
   sons() { audioInit(); const o = {}; for (const k in SND) { try { SND[k](3); o[k] = true; } catch (e) { o[k] = String(e.message); } } return o; },   // contrôle : chaque son se joue sans erreur
   tw: x => tw(x),   // contrôle des pluriels
   repName: n => repName(n),   // contrôle des noms de pendules
-  essaiRestore(o) { return restore(o); }, rachat: { veut: () => planVeut(S), faire: () => rachatPlan(S), rendre: () => renderRachat(), reviser: () => revise(S) }, fmt(x, nota) { const g = NOTATION; if (nota) NOTATION = nota; const r = fmt(x); NOTATION = g; return r; },   // contrôles : la restauration d’une sauvegarde sans toucher la partie, et l’écriture d’un nombre dans une notation donnée
+  toastEssai: t => toast(t),   // contrôle de la pile des bandeaux
+  essaiRestore(o) { return restore(o); }, apprenti: () => apprentiPasse(), rachat: { veut: () => planVeut(S), faire: () => rachatPlan(S), rendre: () => renderRachat(), reviser: () => revise(S) }, fmt(x, nota) { const g = NOTATION; if (nota) NOTATION = nota; const r = fmt(x); NOTATION = g; return r; },   // contrôles : la restauration d’une sauvegarde sans toucher la partie, et l’écriture d’un nombre dans une notation donnée
+  finale: () => { S.seen.finale = false; openFinale(); },   // contrôle de l’écran de fin
   watch(svg, n, e) { updateWatch(buildWatch(svg, n, true), e); },
   fill(m) { const C = calOf(S); for (const k of calPlace(C)) { const [q, r] = pk(k); if (!S.board[k] && SUB(q, r) !== 2) { S.board[k] = { k: 'g', m }; dirty(S); if (getAn(S).jam) delete S.board[k]; dirty(S); } } refreshAll(); }, repairSpec: n => repairSpec(n), startRepair: n => startRepair(n), rMove(a, b) { V.board[b] = V.board[a]; delete V.board[a]; dirty(V); V.moves++; renderRepBar(); checkRepair(); renderHint(); }, tab(t) { curTab = t; renderTabs(); refreshAll(); }, reset() { const keep = S.settings; S = newState(); S.settings = keep; UI.hand = null; UI.preview = null; UI.tiroirSig = ""; save(); refreshAll(); }, bench(n = 60) { const t0 = performance.now(); for (let i = 0; i < n; i++) drawBoard(t0 + i * 16, 1 / 60); return +((performance.now() - t0) / n).toFixed(2); }, cellXY(q, r) { const b = cv.getBoundingClientRect(); const [x, y] = hexPx(q, r, Dcur); return [b.left + x * b.width / W, b.top + y * b.height / W]; }, apply() { setVolume(); dirty(S); UI.tiroirSig = ''; UI.preview = UI.hand ? computePreview() : null; refreshAll(); } };
 
@@ -1964,6 +2021,8 @@ function restore(o) {
   base.pont = o.pont && typeof o.pont === 'object' ? o.pont : {}; base.ownedPont = Object.assign({ G: 0, p: 0 }, o.ownedPont || {}); base.planPont = o.planPont && typeof o.planPont === 'object' ? o.planPont : null;
   for (const k in base.pont) { const p = base.pont[k]; if (!PONT_PIECES[p.k] || !axisAt(base, k)) { delete base.pont[k]; if (PONT_PIECES[p.k]) base.tiroir[p.k].push(p.paid || 0); } }
   for (const k of ['tics', 'runTotal', 'lifeTotal', 'springs', 'rep', 'tension']) if (typeof base[k] !== 'number' || !Number.isFinite(base[k])) base[k] = 0;   // v4.42
+  if (!base.cal && base.board && base.board[B2KEY] && !base.board[B2KEY].fx && b2On(base)) { putInTiroir(base, base.board[B2KEY]); delete base.board[B2KEY]; }   // v4.44
+  if (base.ach && base.ach.temps_30j) { if (!base.ach.temps_21j) base.ach.temps_21j = base.ach.temps_30j; delete base.ach.temps_30j; }   // v4.44 : le succès renommé
   base.calDone = o.calDone || {}; base.poin = o.poin || 0;
   if (base.cal && !CALS[base.cal.n]) base.cal = null;
   if (base.cal) { placeFixed(base); if (base.cal.since == null) base.cal.since = base.stats.time; }
@@ -2790,7 +2849,7 @@ function drawBoard(now, dtReal) {
   // pivots libres
   for (const [q, r] of cells) {
     const k = key(q, r);
-    if (!inPlate(ST, k) || ST.board[k] || k === '0,0' || an.bars.includes(k)) continue;
+    if (!inPlate(ST, k) || ST.board[k] || k === '0,0' || (an.barsVus || an.bars).includes(k)) continue;
     const [x, y] = hexPx(q, r, D);
     if (!ST.cal && SCREWS.has(k)) { screwHead(ctx, x, y, D * 0.17, hash(k) * 3); continue; }
     let glow = null;
@@ -2819,10 +2878,11 @@ function drawBoard(now, dtReal) {
     blit(sprite('rubis', Dt), x, y, 0, sc);
   }
   // ordre de dessin : barillet, roues, complications
-  const pieces = [['0,0', null]]; for (const b of an.bars) pieces.push([b, null]);
+  const barsDessin = an.barsVus || an.bars;
+  const pieces = [['0,0', null]]; for (const b of barsDessin) pieces.push([b, null]);
   for (const k in ST.board) if (ST.board[k].k !== 'r') pieces.push([k, ST.board[k]]);
   const angleOf = k => {
-    const inf = k === '0,0' ? { dir: 1, on: true } : an.bars.includes(k) ? { dir: an.color[k] === 1 ? -1 : 1, on: true } : an.info[k];
+    const inf = k === '0,0' ? { dir: 1, on: true } : an.bars.includes(k) ? { dir: an.color[k] === 1 ? -1 : 1, on: true } : barsDessin.includes(k) ? { dir: 1, on: false } : an.info[k];
     const ph = an.phase[k] || 0;
     if (!inf || !inf.on) return ph + (an.color[k] === 1 ? -1 : 1) * 0.0;
     let a = inf.dir * visE(inf.e) * UI.phi + ph;
@@ -3426,14 +3486,14 @@ function gains() {
   };
   // v4.42 : la meilleure roue à remplacer par une roue d’un meilleur métal, quand aucun pivot libre ne sert (les roues des métaux les plus bas, huit au plus)
   const remplacer = m => {
-    const cand = Object.keys(S.board).filter(k => { const p = S.board[k]; return p.k === 'g' && p.m < m && !p.fx && an0.info[k] && an0.info[k].turn; }).sort((a, b) => S.board[a].m - S.board[b].m).slice(0, 8);
+    const cand = Object.keys(S.board).filter(k => { const p = S.board[k]; return p.k === 'g' && p.m < m && !p.fx && an0.info[k] && an0.info[k].turn; }).sort((a, b) => S.board[a].m - S.board[b].m).slice(0, 4);
     let best = null;
     for (const k of cand) { const old = S.board[k]; S.board[k] = { k: 'g', m }; const a = analyze(S); S.board[k] = old; const d = ((a.jam ? 0 : a.base * globalMult(S, a, false)) - P0) / norm; if (d > 1e-9 && (!best || d > best[1])) best = [k, d, old.m]; }
     dirty(S); return best;
   };
   const data = { g: METALS.map((m, i) => metalOpen(S, i) ? cellsFor({ k: 'g', m: i }) : []), r: rubisOpen(S) ? cellsFor({ k: 'r' }) : [], up: {}, remp: [],
     P: { G: pontOptions(S, 'G')[0] || null, p: pontOptions(S, 'p')[0] || null } };   // la meilleure pose de grande roue et de pignon
-  METALS.forEach((m, i) => { if (metalOpen(S, i) && !data.g[i].length && !capOf(S)) data.remp[i] = remplacer(i); });
+  METALS.forEach((m, i) => { if (metalOpen(S, i) && !data.g[i].length && !capOf(S) && metalVisible(S, i)) data.remp[i] = remplacer(i); });
   for (const u of UPGRADES) {
     if (u.metal == null) continue;
     const l = S.up[u.id] || 0; if (l >= u.max || !u.unlock(S)) continue;
@@ -3891,7 +3951,7 @@ window.addEventListener('keydown', e => {
   if (k === touche('aide') || k === '?') { openHelp(); return; }
   if (k === touche('livre')) { openLivre(); return; }
   if (k === touche('rubis') && S.tiroir.rubis > 0) { setHand({ k: 'r' }); return; }
-  const chiffre = /^[1-9]$/.test(k) ? +k : (/^(?:Digit|Numpad)([1-9])$/.exec(e.code || '') || [])[1];   // v4.42 : AZERTY sans Maj, et le pavé numérique
+  const chiffre = /^[1-9]$/.test(k) ? +k : e.key.length === 1 && !e.shiftKey ? (/^(?:Digit|Numpad)([1-9])$/.exec(e.code || '') || [])[1] : undefined;   // v4.42 : AZERTY sans Maj, et le pavé numérique
   if (chiffre) {   // la n-ième roue visible dans « Roues et pierres »
     const row = shopRows.find(r => r.kind === 'g' && r.keyN === +chiffre); if (!row) return;
     const m = row.m; if (S.tiroir.g[m] > 0) setHand({ k: 'g', m }); else if (metalOpen(S, m)) onBuyGear(m); return;
@@ -4199,7 +4259,9 @@ function planVeut(S) {   // ce que le dernier plan attend encore : les pivots vi
   for (const k in S.plan || {}) { if (S.board[k] || !placeable(S, k)) continue; const p = S.plan[k]; if (p.k === 'g' && metalOpen(S, p.m) && du.g[p.m] > 0) v.g[p.m].push(k); else if (p.k === 'r' && rubisOpen(S) && du.r > 0) v.r.push(k); }
   if (pontOpen(S)) for (const k in S.planPont || {}) { const kind = S.planPont[k]; if (S.pont[k] || !PONT_PIECES[kind] || du[kind] <= 0) continue; v[kind].push(k); }
   METALS.forEach((m, i) => { v.n += Math.min(v.g[i].length, Math.max(0, du.g[i])); });
+  if (capOf(S)) { const roues = METALS.reduce((a, m, i) => a + Math.min(v.g[i].length, Math.max(0, du.g[i])), 0), place = Math.max(0, capOf(S) - gearsOnBoard(S)); if (roues > place) v.n -= roues - place; }   // v4.44 : l’Extra-plat
   v.n += Math.min(v.r.length, Math.max(0, du.r)) + Math.min(v.G.length, Math.max(0, du.G)) + Math.min(v.p.length, Math.max(0, du.p));
+  if (amorceValide(S)) v.n++;   // v4.45 : la roue de départ attend encore la pièce prévue à sa place
   return v;
 }
 function planCandidats(S, v) {   // les sortes de pièces attendues, de la moins chère à la plus chère (0 : déjà dans le tiroir)
@@ -4216,10 +4278,11 @@ function planPivotUtile(S, it, ks) {   // le pivot du plan où cette pièce sert
     if (isPont(it)) {
       if (pontBlock(S, k, it.k) || (it.k === 'p' && !pontEngaged(S, k, 'p'))) continue;
       S.pont[k] = { k: it.k, paid: 0 }; const a = analyze(S); delete S.pont[k];
-      if (!a.jam) return k;
+      if (!a.jam && a.info[HAUT(k)] && a.info[HAUT(k)].turn) return k;   // v4.44 : sur un axe qui tourne
     } else if (it.k === 'r') {
       const [q, r] = pk(k); if (DIRS.some(([dq, dr]) => { const p = S.board[key(q + dq, r + dr)]; return p && p.k === 'g'; })) return k;
     } else {
+      if (capBlocks(S, k, it)) continue;   // v4.44 : la limite de roues de l’Extra-plat
       S.board[k] = { k: 'g', m: it.m }; const a = analyze(S); delete S.board[k];
       if (a.jam) continue;
       if (a.info[k] && a.info[k].turn) return k;
@@ -4228,28 +4291,69 @@ function planPivotUtile(S, it, ks) {   // le pivot du plan où cette pièce sert
   }
   return attente;
 }
-function rachatPlan(S) {   // achète et pose ; rend { n, cout, cles }. Sert aussi aux contrôles, sur une copie de la partie.
+/* v4.45 (23/12, relevé de la session des réseaux en filmant une révision) : l’amorce. Juste après une révision, la caisse tient 15 tics ; un plan
+   de l’heure IV n’a souvent plus une seule roue de laiton (toutes changées en cuivre ou mieux, 250 tics et plus) : rien n’était à portée, rien ne
+   tournait, les tics ne venaient jamais, et le bouton restait éteint pour de bon (l’apprenti aussi). Désormais, platine vide et plan hors de portée,
+   le rachat pose une roue de départ (le métal ouvert le moins cher) sur le pivot du plan le plus proche du barillet où elle tourne (S.amorce),
+   puis l’y remplace par la pièce prévue dès qu’elle est à portée. L’amorce ignore la part de l’apprenti : sans elle, il ne repartirait jamais. */
+const amorceValide = S => { const k = S.amorce, p = k && S.board[k], pl = k && S.plan && S.plan[k]; return !!(p && p.k === 'g' && pl && pl.k === 'g' && pl.m > p.m); };
+function amorceOption(S) {   // la roue de départ possible : { m, c, k } ou null
+  if (!S.plan || V || gearsOnBoard(S) > 0) return null;
+  let best = null;
+  METALS.forEach((x, i) => { if (!metalOpen(S, i)) return; const c = S.tiroir.g[i] > 0 ? 0 : gearCost(S, i); if (c <= S.tics && (!best || c < best.c)) best = { m: i, c }; });
+  if (!best) return null;
+  const ks = Object.keys(S.plan).filter(k => S.plan[k].k === 'g' && !S.board[k] && placeable(S, k)).sort((a, b) => hexDist(...pk(a)) - hexDist(...pk(b)));
+  for (const k of ks) { S.board[k] = { k: 'g', m: best.m }; const a = analyze(S); delete S.board[k]; if (!a.jam && a.info[k] && a.info[k].turn) return { m: best.m, c: best.c, k }; }
+  return null;
+}
+function amorceEchange(S, part) {   // l’amorce peut-elle laisser sa place à la pièce prévue ? { pm, c } ou null
+  if (!amorceValide(S)) return null;
+  const k = S.amorce, pm = S.plan[k].m; if (!metalOpen(S, pm)) return null;
+  const c = S.tiroir.g[pm] > 0 ? 0 : gearCost(S, pm); if (c > S.tics * part) return null;
+  const keep = S.board[k]; S.board[k] = { k: 'g', m: pm }; const a = analyze(S); S.board[k] = keep;
+  return !a.jam && a.info[k] && a.info[k].turn ? { pm, c } : null;
+}
+function rachatPlan(S, part = 1) {   // achète et pose ; rend { n, cout, cles, amorce }. part : la part des tics qu’une pièce peut coûter (l’apprenti : un quart)
   const cles = []; let cout = 0;
-  for (let garde = 0; garde < 400; garde++) {
-    let fait = false;
-    for (const x of planCandidats(S, planVeut(S))) {
-      if (x.c > S.tics) break;
-      const k = planPivotUtile(S, x.it, x.ks); if (!k) continue;
-      if (x.c > 0 && !(x.it.k === 'g' ? buyGear(S, x.it.m) : x.it.k === 'r' ? buyRubis(S) : buyPont(S, x.it.k))) continue;
-      if (!place(S, k, x.it)) return { n: cles.length, cout: cout + x.c, cles };   // ne devrait pas arriver : la pièce reste dans le tiroir, on s’arrête là
-      cout += x.c; cles.push(k); fait = true; break;
-    }
-    if (!fait) break;
+  // la roue de départ n’est plus à sa place : déplacée par le joueur sur un autre pivot du plan qui veut mieux, on la suit (relecture du 23/12) ;
+  // remplacée par une autre pièce, ou posée hors du plan, on l’oublie
+  if (S.amorce && !amorceValide(S)) {
+    const m0 = S.amorceM || 0;
+    S.amorce = S.board[S.amorce] ? null : (Object.keys(S.plan || {}).find(k => { const p = S.board[k], pl = S.plan[k]; return p && p.k === 'g' && p.m === m0 && pl.k === 'g' && pl.m > m0; }) || null);
   }
+  for (let tour = 0; tour < 4; tour++) {
+    for (let garde = 0; garde < 400; garde++) {
+      let fait = false;
+      for (const x of planCandidats(S, planVeut(S))) {
+        if (x.c > S.tics * part) break;
+        const k = planPivotUtile(S, x.it, x.ks); if (!k) continue;
+        if (x.c > 0 && !(x.it.k === 'g' ? buyGear(S, x.it.m) : x.it.k === 'r' ? buyRubis(S) : buyPont(S, x.it.k))) continue;
+        if (!place(S, k, x.it)) { dirty(S); return { n: cles.length, cout: cout + x.c, cles }; }   // ne devrait pas arriver : la pièce reste dans le tiroir, on s’arrête là
+        cout += x.c; cles.push(k); fait = true; break;
+      }
+      if (!fait) break;
+    }
+    // la roue de départ cède sa place à la pièce prévue ; rendue au tiroir, elle est revendue si le plan n’en veut pas ailleurs
+    const e = amorceEchange(S, part); if (!e) break;
+    if (e.c > 0 && !buyGear(S, e.pm)) break;
+    const k = S.amorce, m0 = S.board[k].m;
+    if (!place(S, k, { k: 'g', m: e.pm })) break;
+    cout += e.c; cles.push(k); S.amorce = null;
+    if (!planVeut(S).g[m0].length) sellGear(S, m0);
+  }
+  let amorce = false;
+  if (!cles.length) { const o = amorceOption(S); if (o && (o.c === 0 || buyGear(S, o.m)) && place(S, o.k, { k: 'g', m: o.m })) { cout += o.c; cles.push(o.k); S.amorce = o.k; S.amorceM = o.m; amorce = true; } }
   dirty(S);
-  return { n: cles.length, cout, cles };
+  return { n: cles.length, cout, cles, amorce };
 }
 function renderRachat() {
   const b = $('btnRachat'), v = !V && S.plan ? planVeut(S) : null;
   if (!v || !v.n) { if (!b.hidden) b.hidden = true; return; }
   const t = v.n > 1 ? L`Racheter selon le plan · ${v.n} pièces` : L('Racheter selon le plan · 1 pièce');
   if (b.textContent !== t) b.textContent = t;
-  const peut = planCandidats(S, v).some(x => x.c <= S.tics);
+  // v4.45 : l’amorce compte (platine vide : la roue de départ ; ensuite, la pièce prévue à sa place) ; le contrôle fin, qui fait tourner l’analyse, attend le clic
+  const peut = planCandidats(S, v).some(x => x.c <= S.tics) || (gearsOnBoard(S) === 0 && METALS.some((x, i) => metalOpen(S, i) && gearCost(S, i) <= S.tics))
+    || (amorceValide(S) && (S.tiroir.g[S.plan[S.amorce].m] > 0 || gearCost(S, S.plan[S.amorce].m) <= S.tics));
   b.classList.toggle('can', peut); b.title = peut ? L('Un seul geste pour racheter et reposer tout ce que le dernier plan demande et que vos tics permettent.') : L('Pas encore assez de tics pour la pièce suivante du plan.');
   if (b.hidden) b.hidden = false;
 }
@@ -4258,7 +4362,8 @@ $('btnRachat').addEventListener('click', () => {
   if (!r.n) { SND.nope(); flashHint(L('Pas encore assez de tics pour la pièce suivante du plan, ou elle ne tournerait pas encore.')); return; }
   SND.buy(); SND.place(); clearUndo(); if (UI.hand && !tiroirCount(S, UI.hand)) UI.hand = null;
   afterBoardChange(); feedback(r.cles, P0, r.cles[r.cles.length - 1]); refreshAll();
-  toast(r.n > 1 ? L`${r.n} pièces rachetées et reposées pour ${fmt(r.cout)} tics.` : L`Une pièce rachetée et reposée pour ${fmt(r.cout)} tics.`, 3600);
+  if (r.amorce) toast(L`Une roue ${METALS[S.board[r.cles[0]].m].de} pour repartir, à la place d’une pièce du plan encore trop chère. Le rachat la remplacera quand les tics seront revenus.`, 6500);
+  else toast(r.n > 1 ? L`${r.n} pièces rachetées et reposées pour ${fmt(r.cout)} tics.` : L`Une pièce rachetée et reposée pour ${fmt(r.cout)} tics.`, 3600);
 });
 function renderComps() {
   const box = $('compChips'); const an = getAn(S); const parts = [];
@@ -4675,17 +4780,21 @@ const REP_N = 180;   // les pendules continuent d’arriver pendant les calibres
 function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // au-delà de la 40e pendule, une sur trois a la règle du miroir, une sur trois celle de la chaîne (les règles des calibres, réemployées)
 // au-delà de la 40e pendule, une règle sur quatre : lumière (n % 4 = 0, sur la platine ajourée du Squelette), miroir, chaîne, équilibre
-const repRule = n => n <= 40 ? null : ['lumiere', 'miroir', 'chaine', 'equilibre'][n % 4] || null;
+// v4.44 : au-delà de la 80e, six règles : les quatre d’avant, plus deux tirées des calibres achevés (les barillets du calibre 04, les cadrans du calibre 03)
+const repRule = n => n <= 40 ? null : n <= 80 ? ['lumiere', 'miroir', 'chaine', 'equilibre'][n % 4] : ['lumiere', 'miroir', 'chaine', 'equilibre', 'barillets', 'cadrans'][n % 6];
 const REP_RULES = {
   lumiere: { nom: L('lumière'), art: L('de la lumière'), txt: L('chaque roue doit border au moins un ajour de la platine, pour rester à la lumière.') },
   miroir: { nom: L('miroir'), art: L('du miroir'), txt: L('chaque roue doit avoir sa jumelle du même métal à l’opposé du barillet.') },
   chaine: { nom: L('chaîne'), art: L('de la chaîne'), txt: L('aucune roue ne doit toucher plus de deux pièces qui tournent.') },
   equilibre: { nom: L('équilibre'), art: L('de l’équilibre'), txt: L('autant de roues doivent tourner dans le sens horaire que dans l’autre.') },
+  barillets: { nom: L('barillets'), art: L('des barillets'), txt: L('les deux barillets vissés doivent être reliés au rouage et tourner dans le sens horaire, comme celui du centre.') },
+  cadrans: { nom: L('cadrans'), art: L('des cadrans'), txt: L('les deux cadrans vissés doivent être entraînés par le rouage.') },
 };
+const REP_CADRANS = { '3,0': 'HEURES', '-3,0': 'SECONDES' };   // les deux cadrans vissés d’une pendule « cadrans »
 function symOf(B) { for (const k in B) { const p = B[k]; if (p.k === 'c') continue; const [q, r] = pk(k); const o = B[key(-q, -r)]; if (!o || o.k !== p.k || (p.k === 'g' && o.m !== p.m)) return false; } return true; }
 const bordeAjour = k => { const [q, r] = pk(k); return DIRS.some(([dq, dr]) => AJOURS02.has(key(q + dq, r + dr))); };
 const lumOk = B => Object.keys(B).every(k => B[k].k !== 'g' || bordeAjour(k));
-const ruleOk = (R, an) => !R.rule || (R.rule === 'lumiere' ? lumOk(R.board) : R.rule === 'miroir' ? symOf(R.board) : R.rule === 'chaine' ? maxDegree(an) <= 2 : dirCount(an, 1) === dirCount(an, -1));
+const ruleOk = (R, an) => !R.rule || (R.rule === 'barillets' ? an.twin === 2 && !an.b2conflict : R.rule === 'cadrans' ? an.cadrans === 2 : R.rule === 'lumiere' ? lumOk(R.board) : R.rule === 'miroir' ? symOf(R.board) : R.rule === 'chaine' ? maxDegree(an) <= 2 : dirCount(an, 1) === dirCount(an, -1));
 const repCore = R => { const an = getAn(R); return !an.jam && an.idle === 0 && !an.moonWrong && Object.keys(R.board).every(k => R.board[k].k === 'r' || an.info[k].turn); };
 const repSolved = R => repCore(R) && ruleOk(R, getAn(R));
 const repairCache = {};
@@ -4698,11 +4807,14 @@ function repairSpec(n) {
     const count = Math.min(ring === 2 ? 10 : ring === 3 ? 18 : rule === 'lumiere' ? 20 : 24, 4 + Math.floor(n * 0.55) + (ring === 3 ? 4 : ring === 4 ? 2 : 0));
     const R = { board: {}, ring, up: freshUp(), hours: 0, rule };
     if (rule === 'lumiere') R.cal = { n: 2, etape: 0 };   // la platine ajourée du Squelette : les ajours ne sont pas des pivots, et l’analyse compte les roues « à la lumière »
+    if (rule === 'barillets') R.cal = { n: 4, etape: 0 };   // v4.44 : la platine des Trois Barillets : deux barillets vissés, à relier dans le bon sens
+    if (rule === 'cadrans') for (const [k, lbl] of Object.entries(REP_CADRANS)) R.board[k] = { k: 'c', fx: true, id: 'cadran', lbl };   // v4.44 : deux cadrans vissés à entraîner
+    const neuve = rule === 'barillets' || rule === 'cadrans';
     const cells = cellsWithin(ring).map(([q, r]) => key(q, r)).filter(k => placeable(R, k));
     // 1. une platine réparée : on ajoute des roues qui tournent, sans jamais bloquer ni enfreindre la règle
     //    (miroir : les roues vont par paires opposées ; chaîne : chaque roue nouvelle ne touche qu’une pièce)
     let guard = 0;
-    while (Object.keys(R.board).length < count && guard++ < (rule ? 900 : 400)) {
+    while (Object.keys(R.board).length < count && guard++ < (rule ? (neuve ? 1400 : 900) : 400)) {
       const k = cells[Math.floor(rnd() * cells.length)]; if (R.board[k]) continue;
       const [q, r] = pk(k); const nb = DIRS.filter(([dq, dr]) => meshes(R.board, key(q + dq, r + dr))).length;
       if (!nb || (rule === 'chaine' && nb !== 1) || (rule === 'lumiere' && !bordeAjour(k))) continue;
@@ -4710,13 +4822,15 @@ function repairSpec(n) {
       if (mk && (R.board[mk] || !cells.includes(mk))) continue;
       R.board[k] = { k: 'g', m }; if (mk) R.board[mk] = { k: 'g', m }; dirty(R);
       // l’équilibre se construit à une roue près, et doit être exact à la fin
-      const okNow = repCore(R) && (rule === 'equilibre' ? Math.abs(dirCount(getAn(R), 1) - dirCount(getAn(R), -1)) <= 1 : ruleOk(R, getAn(R)));
+      // barillets et cadrans se construisent pièce à pièce : seules les roues doivent tourner ; la règle est exigée à la fin
+      const okNow = neuve ? (() => { const a = getAn(R); return !a.jam && !a.moonWrong && Object.keys(R.board).every(x => R.board[x].k !== 'g' || a.info[x].turn); })()
+        : repCore(R) && (rule === 'equilibre' ? Math.abs(dirCount(getAn(R), 1) - dirCount(getAn(R), -1)) <= 1 : ruleOk(R, getAn(R)));
       if (!okNow) { delete R.board[k]; if (mk) delete R.board[mk]; dirty(R); }
     }
     if (n >= 10 && rule !== 'miroir' && rule !== 'equilibre') { const ks = Object.keys(R.board).filter(k => getAn(R).info[k].dir === 1); if (ks.length) { R.board[ks[Math.floor(rnd() * ks.length)]] = { k: 'c', id: 'lune' }; dirty(R); } }
     if (!repSolved(R) || Object.keys(R.board).length < Math.min(count, attempt < 30 ? 14 : 8)) continue;   // on insiste pour une platine garnie
     // 2. quelques roues vissées (immobiles pour le joueur)
-    const keys = Object.keys(R.board); const fixed = new Set();
+    const keys = Object.keys(R.board).filter(k => !R.board[k].fx); const fixed = new Set(Object.keys(R.board).filter(k => R.board[k].fx));   // les cadrans vissés ne bougent jamais
     for (let i = 0; i < Math.min(5, Math.floor(n / 5)); i++) fixed.add(keys[Math.floor(rnd() * keys.length)]);
     // 3. on dérègle : chaque coup déplace une roue libre là où elle gêne
     const par = Math.min(9, 1 + Math.floor((n + 1) / 3));
@@ -4803,7 +4917,9 @@ const PD_PAINT = ['#b8392d', '#2f6b52', '#2f5288', '#d9c79e', '#6e4126'];
 const PD_METAL = ['#d8b05a', '#c7cbd3', '#c48755'];
 const PD_FACE = ['#f4eddb', '#efe3c3', '#f8f4ec', '#e9dcbd'];
 const PD_KINDS = [['coucou', 'coucou'], ['comtoise', 'comtoise'], [L('réveil'), 'reveil'], [L('régulateur'), 'regulateur'], [L('chronomètre'), 'marine'], ['chronographe', 'chrono'], ['pendulette', 'pendulette'], [L('œil-de-bœuf'), 'oeil'], ['montre', 'montre'], ['carillon', 'carillon'], ['sonnerie', 'carillon'], ['musique', 'carillon'], ['horloge', 'horloge']];
-function pendKind(n) { const s = repName(n); for (const [w, k] of PD_KINDS) if (s.includes(w)) return k; return 'pendule'; }
+const TRAD_REV = TRAD ? Object.fromEntries(Object.entries(TRAD).map(([k, v]) => [v, k])) : null, enFr = t => (TRAD_REV && TRAD_REV[t]) || t;
+const repNameFr = n => { if (n <= REP_NAMES.length) return enFr(REP_NAMES[n - 1]); return enFr(REP_OBJ[(n * 7) % REP_OBJ.length]) + ' ' + enFr(REP_WHO[(n * 5 + Math.floor(n / 60)) % REP_WHO.length]); };
+function pendKind(n) { const s = repNameFr(n); for (const [w, k] of PD_KINDS) if (s.includes(w)) return k; return 'pendule'; }   // v4.44 : la même sorte en français et en anglais
 function pdShade(hex, f) {
   const v = parseInt(hex.slice(1), 16), t = f < 0 ? 0 : 255, p = Math.abs(f);
   const c = [v >> 16, (v >> 8) & 255, v & 255].map(x => Math.round((t - x) * p + x));
@@ -4929,7 +5045,7 @@ function openWall() {
 
 /* --- le récapitulatif du retour : ce qui s’est passé pendant l’absence, jeu fermé ou laissé en fond --- */
 const BACK_MIN = 20 * 60;   // en dessous de 20 min d’absence, pas de récapitulatif
-function snapOf() { return { t: Date.now(), life: S.lifeTotal, hours: S.hours, cal: S.cal ? S.cal.n : 0, et: S.cal ? S.cal.etape : 0, poin: S.poin, cmds: CMDS.filter(c => !S.cmdDone[c.id] && cmdOpen(c)).length, reps: repOpenCount() }; }
+function snapOf() { return { t: Date.now(), life: S.lifeTotal, hours: S.hours, cal: S.cal ? S.cal.n : 0, et: S.cal ? S.cal.etape : 0, poin: S.poin, cmds: CMDS.filter(c => !S.cmdDone[c.id] && cmdOpen(c)).length, reps: repOpenCount(), vis: S.visites || 0 }; }
 function backLines(a) {
   const b = snapOf(), lignes = [], g = S.lifeTotal - a.life;
   if (g > 0) lignes.push(L`+${fmt(g)} tics produits`);
@@ -4937,6 +5053,7 @@ function backLines(a) {
   if (b.cal && (b.cal !== a.cal || b.et > a.et)) lignes.push(L`Calibre ${nn(b.cal)} : étape ${b.et} / 10${b.poin > a.poin ? `, ${b.poin - a.poin} ${plural(b.poin - a.poin, L('poinçon gagné'), L('poinçons gagnés'))}` : ''}.`);
   if (b.cmds > a.cmds) lignes.push(L`${b.cmds - a.cmds} ${plural(b.cmds - a.cmds, L('nouvelle commande'), L('nouvelles commandes'))} au comptoir.`);
   if (b.reps > a.reps) lignes.push(L`${b.reps - a.reps} ${plural(b.reps - a.reps, L('pendule arrivée'), L('pendules arrivées'))} en réparation.`);
+  if (b.vis > a.vis) lignes.push(L`${b.vis - a.vis} ${plural(b.vis - a.vis, L('visite du client, avec son avance'), L('visites du client, chacune avec son avance'))}.`);   // v4.45 : le bandeau de la visite ne dure que 9 s
   return lignes;
 }
 function openBack(away, lignes) {   // le paramètre s’appelait L : il masquait la fonction de traduction (table FR/EN, 30/11)
@@ -4948,7 +5065,7 @@ function openBack(away, lignes) {   // le paramètre s’appelait L : il masquai
 function backToast(away, lignes) {
   const t = document.createElement('div'); t.className = 'toast back';
   t.innerHTML = L`<b>Depuis votre dernier coup d’œil · ${fmtT(away)}</b>` + lignes.map(x => `<span>${x}</span>`).join('');
-  $('toasts').appendChild(t); logEv(L`${fmtT(away)} en fond : ${lignes.join(' ')}`);
+  $('toasts').appendChild(t); rangerToasts(); logEv(L`${fmtT(away)} en fond : ${lignes.join(' ')}`);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 450); }, 12000);
 }
 let awaySnap = null;
@@ -5018,8 +5135,13 @@ function renderAtelier() {
     const act = t.id === 'burin' && own ? `<button type="button" class="tool-act" id="btnEngrave" aria-pressed="${UI.engrave ? 'true' : 'false'}">${UI.engrave ? L('Choisissez un pivot…') : L`Graver (${S.grav.length} / ${gravCount(S)})`}</button>` : '';
     return `<div class="row${own ? '' : ' locked'}"><div class="ic">${toolIcon(t.id)}</div><div><div class="nm">${t.nom}</div><div class="sb">${t.desc}</div></div><div class="lockline">${own ? act || L('À l’établi') : `${t.rep} pts${t.heure ? L(' · heure ') + HEURES[t.heure - 1].n : ''}`}</div></div>`;
   });
+  if (K.apprenti) {   // v4.44 : la ligne de l’apprenti, sous les six outils
+    const own = hasApprenti(S), auTravail = S.settings.apprenti !== false;
+    const act = own ? `<button type="button" class="tool-act" id="btnApprenti" aria-pressed="${auTravail ? 'true' : 'false'}">${auTravail ? L('Au travail') : L('Au repos')}</button>` : `${APPRENTI_REP} pts`;
+    parts.push(`<div class="row${own ? '' : ' locked'}"><div class="ic">${toolIcon('apprenti')}</div><div><div class="nm">${L('L’apprenti')}</div><div class="sb">${L('Le fils de la boulangère apprend le métier : après chaque révision, il rachète et repose la platine selon votre dernier plan, au fil des tics, sans jamais dépenser plus du quart de la caisse pour une pièce. Il travaille quand le jeu est ouvert.')}</div></div><div class="lockline">${act}</div></div>`);
+  }
   const html = parts.join('');
-  if (html !== UI.toolHtml) { UI.toolHtml = html; $('tools').innerHTML = html; const b = $('btnEngrave'); if (b) b.addEventListener('click', () => { UI.engrave = !UI.engrave; if (UI.hand) setHand(null); UI.toolHtml = null; renderAtelier(); renderHint(); }); }
+  if (html !== UI.toolHtml) { UI.toolHtml = html; $('tools').innerHTML = html; const ba = $('btnApprenti'); if (ba) ba.addEventListener('click', () => { S.settings.apprenti = S.settings.apprenti === false; UI.toolHtml = null; renderAtelier(); save(); }); const b = $('btnEngrave'); if (b) b.addEventListener('click', () => { UI.engrave = !UI.engrave; if (UI.hand) setHand(null); UI.toolHtml = null; renderAtelier(); renderHint(); }); }
   // rodage
   const lv = {}; let best = 0;
   for (const k in S.rodage) { const l = rodLvl(S.rodage[k]); if (l > 0) { lv[l] = (lv[l] || 0) + 1; best = Math.max(best, S.rodage[k]); } }
@@ -5035,9 +5157,34 @@ function toolIcon(id) {
     burin: '<path d="M6 26l14-14 4 4-14 14z" fill="#8f9cb0" stroke="#4b5463"/><path d="M20 12l5-5 3 3-5 5z" fill="#d9b25a" stroke="#7a581c"/>',
     loupe: '<circle cx="14" cy="14" r="8" fill="rgba(180,210,255,.25)" stroke="#d9b25a" stroke-width="2.5"/><path d="M20 20l7 7" stroke="#7a581c" stroke-width="3" stroke-linecap="round"/>',
     barillet2: '<circle cx="12" cy="16" r="7" fill="#d9b25a" stroke="#7a581c"/><circle cx="22" cy="16" r="7" fill="#e3c06a" stroke="#7a581c"/><circle cx="12" cy="16" r="2" fill="#3a5fc4"/><circle cx="22" cy="16" r="2" fill="#3a5fc4"/>',
+    apprenti: '<circle cx="16" cy="11" r="5" fill="#e7c9a2" stroke="#7a581c"/><path d="M9 10c1-5 13-5 14 0z" fill="#3a5fc4" stroke="#24409c"/><path d="M8 28c0-7 4-10 8-10s8 3 8 10z" fill="#d9b25a" stroke="#7a581c"/><path d="M13 20h6v6h-6z" fill="#efe8d6" stroke="#a9beb6"/>',
     cabinotier: '<rect x="5" y="14" width="22" height="4" rx="1" fill="#8a6a3a"/><path d="M8 18v8M24 18v8" stroke="#6a4e26" stroke-width="2"/><circle cx="16" cy="10" r="4" fill="none" stroke="#d9b25a" stroke-width="2"/>',
   }[id] || '';
   return `<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">${s}</svg>`;
+}
+/* v4.44 : les souvenirs des clients des calibres (un par calibre achevé), sur l’étagère de la vitrine */
+const SOUVENIRS = {
+  2: { quoi: L('une loupe de collectionneur'), mot: L('« Pour voir battre d’autres cœurs que le mien. »') },
+  3: { quoi: L('un ruban de satin'), mot: L('« Il a dansé avec la montre, il reste avec vous. »') },
+  4: { quoi: L('une boussole de voyage'), mot: L('« Elle m’a ramené. Gardez-la pour le prochain qui part. »') },
+  5: { quoi: L('un registre relié'), mot: L('« La date de chaque montre de l’atelier y est inscrite, à l’encre qui ne passe pas. »') },
+  6: { quoi: L('un cachet de cire'), mot: L('« Le sceau de l’ambassade, pour vos plus beaux certificats. »') },
+  7: { quoi: L('une longue-vue de marine'), mot: L('« Pour voir venir les clients de loin. »') },
+  8: { quoi: L('deux médaillons jumeaux'), mot: L('« Un pour l’atelier, un pour l’horloger. »') },
+  9: { quoi: L('la clé de la ville'), mot: L('« La vallée vous la remet. Toutes les portes vous sont ouvertes. »') },
+};
+function souvenirSVG(n) {   // des objets simples, dans les couleurs de l’atelier
+  const o = {
+    2: '<circle cx="20" cy="19" r="10" fill="rgba(180,210,255,.3)" stroke="#d9b25a" stroke-width="3"/><path d="M27 26l9 9" stroke="#6a4e26" stroke-width="4" stroke-linecap="round"/>',
+    3: '<path d="M10 12c8 10 12 10 20 0M20 17l-7 21M20 17l7 21" fill="none" stroke="#c8163f" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="16" r="3" fill="#e03a5f"/>',
+    4: '<circle cx="20" cy="21" r="13" fill="#efe8d6" stroke="#d9b25a" stroke-width="3"/><path d="M20 11l4 10-4 10-4-10z" fill="#c8163f"/><path d="M20 21l4 10h-8z" fill="#3a5fc4"/><circle cx="20" cy="7" r="2.5" fill="none" stroke="#d9b25a" stroke-width="2"/>',
+    5: '<rect x="9" y="8" width="22" height="28" rx="2" fill="#7a3b1d" stroke="#4f220e"/><path d="M13 8v28" stroke="#d9b25a" stroke-width="2"/><path d="M17 15h10M17 19h10M17 23h7" stroke="#f3d999" stroke-width="1.5"/>',
+    6: '<path d="M20 6c3 0 4 2 4 5v8h-8v-8c0-3 1-5 4-5z" fill="#8a6a3a"/><circle cx="20" cy="27" r="9" fill="#b0122f" stroke="#7a0820"/><path d="M16 27h8M20 23v8" stroke="#e86a82" stroke-width="1.6"/>',
+    7: '<path d="M6 28l26-14" stroke="#d9b25a" stroke-width="7" stroke-linecap="round"/><path d="M10 26l6-3M22 19.5l6-3" stroke="#7a581c" stroke-width="8"/><circle cx="32" cy="14" r="3.6" fill="rgba(180,210,255,.6)"/>',
+    8: '<path d="M13 6v6M27 6v6" stroke="#c6c1b7" stroke-width="1.5"/><ellipse cx="13" cy="22" rx="7" ry="9" fill="#cfd5dd" stroke="#858d99" stroke-width="2"/><ellipse cx="27" cy="22" rx="7" ry="9" fill="#cfd5dd" stroke="#858d99" stroke-width="2"/><circle cx="13" cy="22" r="2.5" fill="#3a5fc4"/><circle cx="27" cy="22" r="2.5" fill="#3a5fc4"/>',
+    9: '<circle cx="12" cy="20" r="7" fill="none" stroke="#e0a82a" stroke-width="4"/><path d="M19 20h18M31 20v6M36 20v5" stroke="#e0a82a" stroke-width="4" stroke-linecap="round"/>',
+  }[n] || '';
+  return `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">${o}</svg>`;
 }
 /* --- le cabinet des calibres et la vitrine --- */
 function calFacts(an) {
@@ -5080,7 +5227,7 @@ function renderCalibres() {
       <div class="calfacts">${facts}</div>
       ${cmdLine ? `<p class="secnote">${cmdLine}</p>` : ''}
       ${e >= 10 && nx ? L`<button type="button" class="btn main calgo" data-cal="${nx}">Monter le calibre ${nn(nx)} · ${CALS[nx].nom}</button>` : ''}
-      ${e >= 10 && !nx ? L('<p class="secnote">Tous les calibres de la maquette sont achevés. Le mouvement continue de tourner.</p>') : ''}
+      ${e >= 10 && !nx ? L('<p class="secnote">Tous les calibres sont achevés : la vitrine est complète. Le mouvement continue de tourner, et les pendules de la vallée continuent d’arriver.</p>') : ''}
       <p class="secnote">${S.poin} ${plural(S.poin, L('poinçon'), L('poinçons'))} · production ${fmtM(poinMult(S))} pour toujours.</p>`;
   }
   if (html !== UI.calHtml) { UI.calHtml = html; $('calNow').innerHTML = html; }
@@ -5105,6 +5252,9 @@ function renderCalibres() {
     }
     const nDone = 1 + Object.keys(S.calDone).length;
     $('vitAside').textContent = `${nDone} / ${CAL_LAST}`;
+    // v4.44 : l’étagère des souvenirs
+    const et = $('etagere'), nSouv = Object.keys(S.calDone).filter(k => SOUVENIRS[k]).length;
+    if (et) { et.hidden = !nSouv; et.innerHTML = nSouv ? `<h3 class="etag-t">${L('L’étagère des souvenirs')} <span class="aside">${nSouv} / 8</span></h3><div class="etag">` + [2, 3, 4, 5, 6, 7, 8, 9].map(k => S.calDone[k] ? `<div class="souv" title="${(SOUVENIRS[k].quoi + ' · ' + CALS[k].client).replace(/"/g, '&quot;')}">${souvenirSVG(k)}<span>${SOUVENIRS[k].quoi}</span></div>` : `<div class="souv vide"><span>${nn(k)}</span></div>`).join('') + '</div>' : ''; }
   }
 }
 $('calNow').addEventListener('click', e => { const b = e.target.closest('[data-cal]'); if (b) { audioInit(); openCalStart(+b.dataset.cal); } });
@@ -5136,10 +5286,12 @@ function openCalStart(n) {
 function openCalDone(n) {
   if (S.seen['calDone' + n]) return; S.seen['calDone' + n] = true;
   const nx = calNext(S), C = CALS[n];
+  if (!nx) { openFinale(); return; }   // v4.44 : le dernier calibre a son écran de fin
   openDlg(L`<h3>Le calibre ${nn(n)} · ${C.nom} est achevé</h3>
     <p>Le poinçon de l’atelier est frappé. La montre rejoint la vitrine.</p>
+    ${SOUVENIRS[n] ? L`<p class="muted">Le client vous laisse ${SOUVENIRS[n].quoi}, pour l’étagère : ${SOUVENIRS[n].mot}</p>` : ''}
     <div class="stats"><span>Poinçons</span><span>${S.poin} · ${fmtM(poinMult(S))}</span><span>Calibres achevés</span><span>${1 + Object.keys(S.calDone).length} / ${CAL_LAST}</span></div>
-    <p class="muted">${nx ? L`Le calibre ${nn(nx)} · ${CALS[nx].nom} vous attend. Rien ne presse : celui-ci continue de tourner.` : L('C’était le dernier calibre de la maquette.')}</p>
+    <p class="muted">${nx ? L`Le calibre ${nn(nx)} · ${CALS[nx].nom} vous attend. Rien ne presse : celui-ci continue de tourner.` : L('C’était le dernier calibre : la vitrine est complète.')}</p>
     <div class="acts"><button type="button" class="btn" data-close>Plus tard</button>${nx ? L('<button type="button" class="btn main" id="goNext">Voir le calibre suivant</button>') : ''}</div>`, b => {
     b.querySelector('[data-close]').addEventListener('click', closeDlg);
     const g = b.querySelector('#goNext'); if (g) g.addEventListener('click', () => { closeDlg(); curTab = 'calibres'; renderTabs(); renderCalibres(); openCalStart(nx); });
@@ -5304,7 +5456,7 @@ function checkAch() {
 }
 function toastAch(a) {
   const t = document.createElement('div'); t.className = 'toast ach';
-  t.innerHTML = achIcon(a.id) + L`<div><b>Succès · ${a.nom}</b><span>${a.desc}</span></div>`; $('toasts').appendChild(t);
+  t.innerHTML = achIcon(a.id) + L`<div><b>Succès · ${a.nom}</b><span>${a.desc}</span></div>`; $('toasts').appendChild(t); rangerToasts();
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 450); }, 6500);
 }
 function toastAchGroupe(liste) {
@@ -5319,8 +5471,12 @@ function renderLivreBtn() {
 }
 
 /* --- annonces --- */
+// v4.44 : au plus quatre bandeaux à l’écran ; au-delà, les plus anciens s’effacent (tout est aussi au journal du livre). Après un long retour,
+// une douzaine de bandeaux s’empilaient et couvraient la platine.
+const TOASTS_MAX = 4;
+function rangerToasts() { const box = $('toasts'), vivants = [...box.children].filter(x => !x.classList.contains('out')); for (const x of vivants.slice(0, Math.max(0, vivants.length - TOASTS_MAX))) { x.classList.add('out'); setTimeout(() => x.remove(), 450); } }
 function toast(text, ms = 4200) {
-  const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; $('toasts').appendChild(t);
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; $('toasts').appendChild(t); rangerToasts();
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 450); }, ms);
 }
 let bannerTimer = 0;
@@ -5365,6 +5521,11 @@ function handleEvents(ev) {
       if (e.e >= 10) { SND.end(); setTimeout(() => openCalDone(e.n), 2000); } else SND.etape();
       UI.calHtml = null; refreshAll();
     } else if (e.t === 'carReady') { SND.ready(); }
+    else if (e.t === 'visite' && VISITES[e.n]) {   // v4.45 : le client du calibre passe à l’atelier (le mur des pendules est plein)
+      const V9 = VISITES[e.n], mot = V9.mots[(e.i - 1) % V9.mots.length];
+      SND.arrive(); toast(L`${V9.passe} « ${mot} » Avance sur la commande : +${fmt(e.g)} ${tw(e.g)}.`, 9000);   // un long bandeau : 9 s pour le lire
+      logEv(L`${V9.passe} Avance sur la commande : +${fmt(e.g)} ${tw(e.g)}.`); notifierHote(L`${V9.passe} Avance sur la commande : +${fmt(e.g)} ${tw(e.g)}.`, 'visite');
+    }
     else if (e.t === 'rod') { if (!S.seen['rod' + e.lvl]) { S.seen['rod' + e.lvl] = true; toast(L`Un pivot s’est rodé (niveau ${e.lvl}) : +${Math.round(K.rodStep * e.lvl * 100)} % pour la roue qui tourne dessus.`); logEv(L`Un premier pivot rodé au niveau ${e.lvl} : +${Math.round(K.rodStep * e.lvl * 100)} %.`); } UI.flash = { keys: [e.k], t0: tNow() }; renderTabs(); }
     else if (e.t === 'ring' && e.auto) { UI.ringAnim = tNow() / 1000; SND.ring(); const ck = compOnBoard(S, 'carillon'); if (ck) { const [q, r] = pk(ck); const [x, y] = hexPx(q, r, Dcur); UI.floats.push({ x, y: y - Dcur * 0.4, text: '+' + fmt(e.g), t0: tNow() }); } }
   }
@@ -5385,7 +5546,7 @@ function openHelp() {
       <li>Les <b>rubis</b> se posent sur les pivots libres, entre les roues.</li>
       <li>Chaque <b>heure</b> de la Grande Horloge apporte une pièce nouvelle. À la douzième, le chef-d’œuvre est fini.</li>
       <li>Au <b>comptoir</b>, des clients passent commande et des pendules arrivent en <b>réparation</b>. Chaque réussite rapporte de la <b>réputation</b>, qui ouvre les outils de l’<b>atelier</b>.</li>
-      <li>Après la quarantième pendule, certaines ont une règle de plus : le <b>miroir</b> (chaque roue a sa jumelle à l’opposé), la <b>chaîne</b> (aucune roue ne touche plus de deux pièces qui tournent) ou l’<b>équilibre</b> (autant de roues dans chaque sens).</li>
+      <li>Après la quarantième pendule, chacune a une règle de plus : la <b>lumière</b> (chaque roue borde un ajour), le <b>miroir</b> (chaque roue a sa jumelle à l’opposé), la <b>chaîne</b> (aucune roue ne touche plus de deux pièces qui tournent) ou l’<b>équilibre</b> (autant de roues dans chaque sens). Plus loin viennent les règles des calibres : les <b>barillets</b> à relier et les <b>cadrans</b> à entraîner.</li>
       <li>Les <b>pivots se rodent</b> à force de tourner, tant que le jeu est ouvert. Le rodage et les gravures restent après une révision.</li>
       <li>Le <b>livre de l’atelier</b> (la médaille, en haut) garde vos succès et le registre de la partie.</li>
       <li>Dès l’heure IV, les <b>ponts</b>. Une <b>grande roue</b> se pose sur une roue qui tourne : cette roue et ses six voisines <b>produisent le double</b>. Ses <b>pignons</b> se posent sur une roue à deux pas, en ligne : elle tourne <b>trois fois plus vite</b> (×3, puis ×9 et ×27 de pont en pont). Enlevez la roue qui la relie encore au reste du rouage, sinon tout se bloque.</li>
@@ -5515,7 +5676,7 @@ function confirmReset() {
   openDlg(L`<h3>Recommencer à zéro ?</h3><p>Toute la partie sera effacée : heures, complications, ressorts d’or et réglages de jeu.</p>
     <div class="acts"><button type="button" class="btn" data-close>Garder ma partie</button><button type="button" class="btn danger" id="doReset">Tout effacer</button></div>`, b => {
     b.querySelector('[data-close]').addEventListener('click', closeDlg);
-    b.querySelector('#doReset').addEventListener('click', () => { if (V) quitRepair(); clearUndo(); const keep = S.settings; S = newState();   // v4.42 : ni Ctrl+Z ni pendule ouverte ne traversent la remise à zéro
+    b.querySelector('#doReset').addEventListener('click', () => { if (V) quitRepair(); clearUndo(); const keep = S.settings, vu = Math.max(S.lifeTotal || 0, (recordGarde() || {}).lifeTotal || 0); S = newState(); S.seen.recordVu = vu;   // v4.42 : ni Ctrl+Z ni pendule ouverte ne traversent la remise à zéro ; v4.44 : l’ancienne partie n’est plus proposée
       S.settings = keep; S.stats.firstAt = Date.now(); S.stats.sessions = 1; UI.hand = null; UI.preview = null; UI.tiroirSig = ''; UI.achReady = false; save(); closeDlg(); resizeAll(); UI.lastEra = eraOf(S); applyEra(); refreshAll(); renderLivreBtn(); checkAch(); toast(L('Nouvel établi, nouvelle platine.')); setTimeout(openWelcome, 500); });
   });
 }
@@ -5562,10 +5723,60 @@ function openRevise() {
     b.querySelector('#doRev').addEventListener('click', () => { const got = revise(S); closeDlg(); UI.hand = null; UI.preview = null; UI.tiroirSig = ''; S.seen.revHint = true; SND.revise(); afterBoardChange(); refreshAll(); save(); toast(L`Révision faite : +${fmt(got)} ${plural(got, L('ressort'), L('ressorts'))} d’or.`); logEv(L`Révision n° ${S.revisions} : +${fmt(got)} ${plural(got, L('ressort'), L('ressorts'))} d’or.`); });
   });
 }
+/* v4.44 (23/12) : la fin de la partie, quand le dernier calibre est achevé : le registre de toute la partie, la vitrine, et ce qui continue.
+   Avant, une petite fenêtre disait « C’était le dernier calibre de la maquette. » (relecture « contenu » du 23/12). */
+/* v4.44 : la coque garde la partie la plus avancée qu’elle ait vue (partie-record.json). Quand elle est dix fois plus avancée que la partie lue
+   (une séance ratée qui a écrit une partie presque vide, par exemple), la page propose de la reprendre. Après un « Recommencer à zéro » voulu,
+   ou un refus, elle n’est plus proposée (S.seen.recordVu garde ce qu’elle valait). */
+const recordGarde = () => { try { const t = window.horlogerHote && window.horlogerHote.recordInitial; const o = t ? JSON.parse(t) : null; return o && o.v === 1 ? o : null; } catch (e) { return null; } };
+function openRecord() {
+  const o = recordGarde(); if (!o || (o.lifeTotal || 0) <= 10 * Math.max(1, S.lifeTotal) || S.seen.recordVu === o.lifeTotal) return;
+  const ou = o.cal ? L`calibre ${nn(o.cal.n)}` : L`heure ${HEURES[Math.max(0, Math.min(11, (o.hours || 1) - 1))].n}`;
+  openDlg(L`<h3>Une partie plus avancée est gardée</h3>
+    <p>Le jeu a gardé à part votre partie la plus avancée : ${ou}, ${fmtT((o.stats && o.stats.time) || 0)} à l’établi, ${fmt(o.lifeTotal || 0)} tics produits. La partie ouverte en est loin derrière.</p>
+    <p class="muted">Si vous avez recommencé exprès, gardez la partie actuelle : la question ne reviendra pas.</p>
+    <div class="acts"><button type="button" class="btn" id="recGarder">Garder la partie actuelle</button><button type="button" class="btn main" id="recReprendre">Reprendre la partie gardée</button></div>`, b => {
+    b.querySelector('#recGarder').addEventListener('click', () => { S.seen.recordVu = o.lifeTotal; save(); closeDlg(); });
+    b.querySelector('#recReprendre').addEventListener('click', () => { closeDlg(); loadState(o); S.seen.recordVu = o.lifeTotal; save(); toast(L('La partie gardée est reprise.')); });
+  });
+}
+function openFinale() {
+  if (S.seen.finale) return; S.seen.finale = true;
+  const jours = Math.max(1, Math.round((Date.now() - (S.stats.firstAt || Date.now())) / 86400000));
+  const succes = Object.keys(S.ach || {}).length;
+  dlg.classList.add('wide');
+  openDlg(L`<h3>La vallée fête son horloger</h3>
+    <p class="lead">La Grande Complication est achevée : la vitrine réunit la Grande Horloge et les huit calibres. Le vieil horloger n’en espérait pas tant.</p>
+    <div class="stats livre-stats">
+      <span>Temps à l’établi, jeu ouvert</span><span>${fmtT(S.stats.time)}</span>
+      <span>Jours depuis le premier jour</span><span>${jours}</span>
+      <span>Révisions</span><span>${S.revisions}</span>
+      <span>Poinçons</span><span>${S.poin} · ${fmtM(poinMult(S))}</span>
+      <span>Pendules réparées</span><span>${repDoneN(S)} / ${REP_N}</span>
+      <span>Commandes livrées</span><span>${cmdDoneN(S)} / ${CMDS.length}</span>
+      <span>Succès</span><span>${succes} / ${ACH.length}</span>
+      <span>Tics produits en tout</span><span>${fmt(S.lifeTotal)}</span>
+    </div>
+    <p>Le mouvement continue de tourner. Les pendules de la vallée continuent d’arriver jusqu’à la dernière, et le livre de l’atelier garde toute la partie.</p>
+    <div class="acts"><button type="button" class="btn" id="finLivre">Le livre de l’atelier</button><button type="button" class="btn main" data-close>Voir la vitrine</button></div>`, b => {
+    b.querySelector('[data-close]').addEventListener('click', () => { closeDlg(); curTab = 'calibres'; renderTabs(); renderCalibres(); });
+    b.querySelector('#finLivre').addEventListener('click', () => { closeDlg(); setTimeout(openLivre, 0); });
+  });
+  burst(CX, CY, 160);   // la sonnerie de fin a déjà sonné avec la dernière étape
+}
+/* v4.45 (relecture adverse du 23/12, défaut 1) : une étape 10 de calibre ou l’heure XII franchies pendant une absence (veille de l’appareil,
+   jeu fermé, plus de 24 h caché) passent par offlineGain, qui ne rend aucun événement : la fenêtre du calibre achevé, l’écran « La vallée fête
+   son horloger » ou la fin de la Grande Horloge ne s’ouvraient jamais. On les rattrape dès qu’aucune fenêtre n’est ouverte. */
+function rattraperFins() {
+  if (dlg.open) { setTimeout(rattraperFins, 3000); return; }
+  if (S.cal && S.cal.etape >= 10 && !S.seen['calDone' + S.cal.n]) openCalDone(S.cal.n);   // le calibre 09 ouvre l’écran final
+  else if (!S.cal && S.hours >= 12 && !S.seen.end) openEnd();
+  else if (DEMO && S.hours >= DEMO_HOURS && !S.seen.demoEnd) openDemoEnd();   // la démo : l’heure IV sonnée pendant une veille ou une absence (banc de la démo, 25/12)
+}
 function openEnd() {
   if (S.seen.end) return; S.seen.end = true;
   openDlg(L`<h3>La Grande Horloge sonne les douze coups</h3>
-    <p>Les douze complications sont achevées. Le chef-d’œuvre de l’établi est fini.</p>
+    <p>Les douze heures ont sonné. Le chef-d’œuvre de l’établi est fini.</p>
     <div class="stats">
       <span>Temps de jeu</span><span>${fmtT(S.stats.time)}</span>
       <span>Révisions</span><span>${S.revisions}</span>
@@ -5581,7 +5792,7 @@ function openEnd() {
 // le premier lancement : on pose le décor en trois phrases, le reste s’apprend en jouant
 /* ---- Le test public (porte 1 de la redteam du 1er décembre 2026) : relevés dans le stockage local, deux boutons de courriel, aucun serveur ni compte.
    Mesures du brief : retour le lendemain et à J3 (jours distincts joués), heure III atteinte (heure maximale), intention d'être prévenu (le courriel). ---- */
-const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.43';
+const PT_KEY = 'horloger-playtest-v1', PT_MAIL = 'lna.app.game@gmail.com', PT_VERSION = 'v4.46';
 /* ---- Le compteur anonyme de la démo en ligne (GoatCounter, « ajoute le compteur » de Damien le 3 décembre 2026) : ni cookie, ni identifiant, ni script tiers,
    une simple image demandée à GoatCounter, qui ne garde ni l'adresse IP ni le navigateur. Seulement sur le site du studio et sur itch.io, en https, hors « Do Not Track » / GPC.
    Une visite par chargement (GoatCounter regroupe les rechargements, et la page d'où l'on vient dit Reddit, Discord ou itch.io), puis chaque étape une seule fois par navigateur :
@@ -5861,11 +6072,28 @@ function step(now) {
   if (UI.crownUntil && performance.now() > UI.crownUntil) { UI.crownPtr = false; UI.crownUntil = 0; }   // le bandeau a lâché la couronne sans le dire
   // fenêtre au second plan (le joueur travaille à côté) : moins d’images, le jeu calcule pareil
   const fps = Math.min(S.settings.fps || 60, !document.hasFocus() && S.settings.fpsBg ? S.settings.fpsBg : 60);
-  if (lastFrame && now - lastFrame < 1000 / fps - 2) return;
+  // v4.45 : un pas « dans le passé » (un script d’essai a demandé un instant en avance) ne calcule rien ; le calendrier suit, pour ne pas voir ensuite une fausse absence
+  if (lastFrame && now - lastFrame < 1000 / fps - 2) { if (now < lastFrame) UI.simDate = Date.now(); return; }
   let dtReal = lastFrame ? (now - lastFrame) / 1000 : 0; lastFrame = now;
+  // v4.45 (P1 de la revue du 23/12) : la veille de l’appareil (Steam Deck, portable refermé). L’horloge de la page s’arrête avec lui (Proton, Linux),
+  // celle du calendrier non : l’écart était perdu, sans rattrapage ni absence. Il compte désormais comme une absence, jeu fermé.
+  if (UI.simDate) {
+    const veille = (Date.now() - UI.simDate) / 1000 - Math.max(0, dtReal);
+    if (veille > 120) {
+      const before = snapOf(), g = offlineGain(veille);
+      // relecture du 23/12 : si le joueur avait quitté la fenêtre (awaySnap), le récapitulatif de son retour couvre déjà cette période ; un seul suffit
+      if (g > 0 && veille >= BACK_MIN) { if (!awaySnap) backToast(veille, backLines(before)); }
+      else if (g > 0) { toast(L`Pendant votre absence (${fmtT(veille)}), le mouvement a tourné ${S.hours >= 11 ? L("à pleine vitesse grâce à la réserve de marche") : L("à moitié de sa vitesse")} : +${fmt(g)} tics.`, 7000); logEv(L`Absence de ${fmtT(veille)} : +${fmt(g)} tics.`); }
+      if (g > 0 && veille >= OFFLINE_CAP) S.seen.away12 = true;
+      if (g > 0) setTimeout(rattraperFins, 1500);
+      UI.simDate = Date.now();
+    }
+  }
   if (dtReal > 2) { // retour d’un onglet en arrière-plan
-    const ev = []; let left = Math.min(dtReal, HIDDEN_CAP);
+    const ev = []; let left = Math.min(dtReal, HIDDEN_CAP); const surplus = Math.max(0, dtReal - HIDDEN_CAP);
     while (left > 0) { const st = Math.min(30, left); tick(S, st, false, ev); left -= st; }
+    // au-delà de 24 h : une absence, comptée tout de suite (relecture du 23/12 : gardée pour le pas suivant, elle faisait un second récapitulatif, « 6 h » après « 30 h »)
+    if (surplus > 30 && offlineGain(surplus) > 0) setTimeout(rattraperFins, 1500);
     handleEvents(ev); dtReal = 0.016; refreshAll();
   }
   if (UI.backCheck) { // retour devant le jeu laissé en fond (après le rattrapage ci-dessus)
@@ -5879,7 +6107,7 @@ function step(now) {
   let dtG = dtReal * S.settings.speed;
   while (dtG > 0) { const st = Math.min(0.25, dtG); tick(S, st, holding, ev); dtG -= st; }
   S.stats.real += dtReal;
-  UI.simDate = Date.now();   // v4.42 : la partie est calculée jusqu’à maintenant
+  UI.simDate = Date.now();   // la partie est calculée jusqu’à maintenant (le surplus au-delà de 24 h l’est aussi, comme une absence, v4.45)
   if (holding) {
     UI.windAngle += dtReal * (S.tension < 1 ? 2.4 : 0.2);
     ratchetAcc += Math.max(0, S.tension - before) * 30; while (ratchetAcc >= 1) { ratchetAcc -= 1; SND.ratchet(); }
@@ -5895,6 +6123,16 @@ function step(now) {
   uiAcc += dtReal; if (uiAcc > 0.12) { uiAcc = 0; renderTop(); renderComps(); renderHint(); renderStrip(); }
   if ((UI.shopAcc = (UI.shopAcc || 0) + dtReal) > 0.3) { UI.shopAcc = 0; renderShop(); renderRachat(); renderCmds(); renderReps(); renderAtelier(); if (curTab === "calibres") renderCalibres(); renderTabs(); checkAch(); }
   saveAcc += dtReal; if (saveAcc > 5) { saveAcc = 0; save(); }
+  if ((UI.apprAcc = (UI.apprAcc || 0) + dtReal) > K.apprPas) { UI.apprAcc = 0; apprentiPasse(); }
+}
+function apprentiPasse() {   // v4.44 : le passage de l’apprenti
+  if (!hasApprenti(S)) return;
+  if (!S.seen.apprenti) { S.seen.apprenti = true; SND.tool(); toast(L('Le fils de la boulangère entre en apprentissage : après chaque révision, il remontera la platine selon votre plan. Voyez l’Atelier.'), 7000); logEv(L('L’apprenti entre à l’atelier.')); UI.toolHtml = null; }
+  if (S.settings.apprenti === false || V || UI.hand || UI.dragFrom || $('dlg').open || !S.plan) return;
+  const P0 = rateNow(), r = rachatPlan(S, 0.25); if (!r.n) return;
+  SND.place(); clearUndo(); afterBoardChange(); feedback(r.cles, P0, r.cles[r.cles.length - 1]); refreshAll();
+  logEv(r.n > 1 ? L`L’apprenti a reposé ${r.n} pièces selon le plan.` : L('L’apprenti a reposé une pièce selon le plan.'));
+  if (performance.now() - (UI.apprToast || -1e9) > 600000) { UI.apprToast = performance.now(); toast(r.n > 1 ? L`L’apprenti a reposé ${r.n} pièces selon le plan.` : L('L’apprenti a reposé une pièce selon le plan.'), 3500); }
 }
 
 function boot(data) {
@@ -5915,6 +6153,7 @@ function boot(data) {
     else if (g > 0) setTimeout(() => toast(L`Pendant votre absence (${fmtT(away)}), le mouvement a tourné ${S.hours >= 11 ? L("à pleine vitesse grâce à la réserve de marche") : L("à moitié de sa vitesse")} : +${fmt(g)} tics.`, 7000), 600);
     if (g > 0 && away >= OFFLINE_CAP) S.seen.away12 = true;
     if (g > 0) logEv(L`Absence de ${fmtT(away)} : +${fmt(g)} tics.`);
+    setTimeout(rattraperFins, 2500);   // v4.45 : une fin franchie pendant l’absence (ou sautée par une version d’avant) se montre quand même
   }
   S.stats.sessions = (S.stats.sessions || 0) + 1;
   UI.simDate = Date.now();
@@ -5959,6 +6198,7 @@ function boot(data) {
   checkAch(); renderLivreBtn();   // les succès déjà acquis par une vieille partie sont notés sans annonce
   if (fresh) setTimeout(openWelcome, 600);
   else if (DEMO && S.hours >= DEMO_HOURS) setTimeout(openDemoEnd, 1200);
+  { const essai = k => { if (!$('dlg').open) openRecord(); else if (k < 30) setTimeout(() => essai(k + 1), 2000); }; setTimeout(() => essai(0), 1500); }   // v4.44 : la meilleure partie gardée par la coque, dès qu’aucune fenêtre n’est ouverte
   if (window.ResizeObserver) { let roAttente = 0; const ro = new ResizeObserver(() => { if (!roAttente) roAttente = requestAnimationFrame(() => { roAttente = 0; resize(); }); }); ro.observe($('boardWrap')); ro.observe($('hint')); ro.observe($('repbar')); ro.observe($('news')); const hd = document.querySelector('header.top'); if (hd) ro.observe(hd); const wd = document.querySelector('.bench .winder'); if (wd) ro.observe(wd); }   // la ligne de conseil, la barre de réparation et le remontoir changent de hauteur : la platine suit, une image plus tard (pas de boucle d’observation) (13/12)
   window.addEventListener('resize', () => { if (!S.settings.ui) applyUI(); else resize(); });   // la hauteur de la fenêtre compte aussi (la largeur de la colonne ne bouge pas toujours)
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); goneAway(); } else cameBack(); ambTick(); });
