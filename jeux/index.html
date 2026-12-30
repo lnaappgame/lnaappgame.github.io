@@ -31,6 +31,12 @@
   a.game strong { display: block; font-size: 18px; line-height: 1.2; }
   a.game span { display: block; font-size: 14px; line-height: 1.35; color: var(--muted); margin-top: 3px; }
   a.game b { font-size: 13px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  a.daily { display: grid; gap: 6px; padding: 18px 18px 16px; background: #1F1B16; color: #F5F1EA; border-radius: 16px; text-decoration: none; }
+  a.daily:hover, a.daily:focus-visible { outline: 3px solid #E2B45C; outline-offset: 2px; }
+  a.daily small { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #E2B45C; }
+  a.daily strong { font-size: 22px; line-height: 1.15; }
+  a.daily span { font-size: 15px; line-height: 1.4; color: rgba(245,241,234,0.80); }
+  a.daily b { justify-self: start; margin-top: 8px; background: #E2B45C; color: #1F1B16; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 700; }
   footer { text-align: center; font-size: 12px; color: var(--muted); }
 </style>
 </head>
@@ -44,6 +50,12 @@
     <h1>LNA App Game Studio</h1>
     <p class="intro" id="intro">Je suis un petit dev indépendant. Voici mes jeux, tous gratuits sur iPhone et Android.</p>
   </header>
+  <a class="daily" id="daily" href="/plottwisted/jouer/">
+    <small id="dailyKicker">Plot Twisted · sans rien installer</small>
+    <strong id="dailyTitle">L'énigme du jour</strong>
+    <span id="dailyText">Chaque jour, un pitch de film dont les noms mentent. Retrouve le film en 4 essais.</span>
+    <b id="dailyBtn">Jouer tout de suite ›</b>
+  </a>
   <ul id="games"></ul>
   <footer id="foot">Gratuit sur iPhone et Android · LNA App</footer>
 </main>
@@ -70,10 +82,17 @@
   ];
   var TXT = {
     fr: { intro: "Je suis un petit dev indépendant. Voici mes jeux, tous gratuits sur iPhone et Android.",
-          play: "Jouer", foot: "Gratuit sur iPhone et Android · LNA App", title: "LNA App Game Studio · Mes jeux" },
+          play: "Jouer", foot: "Gratuit sur iPhone et Android · LNA App", title: "LNA App Game Studio · Mes jeux",
+          daily: ["Plot Twisted · sans rien installer", "L'énigme du jour",
+                  "Chaque jour, un pitch de film dont les noms mentent. Retrouve le film en 4 essais.",
+                  "Jouer tout de suite ›", "/plottwisted/jouer/"] },
     en: { intro: "I'm a small indie dev. Here are my games, all free on iPhone & Android.",
-          play: "Play", foot: "Free on iPhone & Android · LNA App", title: "LNA App Game Studio · My games" }
+          play: "Play", foot: "Free on iPhone & Android · LNA App", title: "LNA App Game Studio · My games",
+          daily: ["Plot Twisted · nothing to install", "Riddle of the day",
+                  "Every day, a movie pitch where the names lie. Find the movie in 4 guesses.",
+                  "Play now ›", "/plottwisted/jouer/?lang=en"] }
   };
+  // L'énigme du jour se joue dans le navigateur : lien direct, sans marqueur de provenance.
 
   function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   function render(lang) {
@@ -82,6 +101,11 @@
     document.title = t.title;
     document.getElementById("intro").textContent = t.intro;
     document.getElementById("foot").textContent = t.foot;
+    document.getElementById("dailyKicker").textContent = t.daily[0];
+    document.getElementById("dailyTitle").textContent = t.daily[1];
+    document.getElementById("dailyText").textContent = t.daily[2];
+    document.getElementById("dailyBtn").textContent = t.daily[3];
+    document.getElementById("daily").setAttribute("href", t.daily[4]);
     document.getElementById("games").innerHTML = GAMES.map(function (g) {
       var n = g[lang];
       return '<li><a class="game" style="--accent:' + g.accent + '" href="' + g.go + '?s=' + encodeURIComponent(src) + '">' +
